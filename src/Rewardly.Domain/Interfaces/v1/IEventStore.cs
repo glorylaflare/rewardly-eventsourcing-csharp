@@ -22,4 +22,12 @@ public interface IEventStore
     /// <param name="cancellationToken">Token para cancelamento cooperativo da operação assíncrona.</param>
     /// <returns>Coleção somente leitura com os eventos do agregado, em ordem de persistência.</returns>
     Task<IReadOnlyCollection<IEvent>> LoadAsync(Guid aggregateId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Busca os IDs de agregados que possuem créditos expirados na data de expiração especificada.
+    /// </summary>
+    /// <param name="expirationDate">A data usada para determinar se os créditos estão expirados.</param>
+    /// <param name="cancellationToken">Um token que pode cancelar a operação assíncrona.</param>
+    /// <returns>Uma tarefa que resolve para uma coleção somente leitura de IDs de agregados com créditos expirados.</returns>
+    Task<IReadOnlyCollection<Guid>> FindAggregateIdsWithExpiredCreditsAsync(DateTime expirationDate, CancellationToken cancellationToken);
 }

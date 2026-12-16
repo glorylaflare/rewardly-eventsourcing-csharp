@@ -66,7 +66,7 @@ public static class DependencyInjection
         services.AddScoped(typeof(IPipelineBehavior<,>), typeof(ExceptionBehavior<,>));
         services.AddScoped(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
 
-        services.AddScoped(typeof(IValidator<>), typeof(GetTransactionsQueryValidator));
+        services.AddScoped<IValidator<GetTransactionsQuery>, GetTransactionsQueryValidator>();
     }
 
     private static void AddProjections(IServiceCollection services)

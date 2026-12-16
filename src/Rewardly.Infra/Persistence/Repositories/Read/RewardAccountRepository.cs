@@ -28,6 +28,7 @@ public class RewardAccountRepository : IRewardAccountRepository
         await connection.ExecuteAsync(command);
     }
 
+    // REFATORAR COM 2 FINDBYID E FINDBYAGGREGATEID
     public async Task<RewardAccount?> FindAsync(Guid userId, CancellationToken cancellationToken)
     {
         const string sql = """

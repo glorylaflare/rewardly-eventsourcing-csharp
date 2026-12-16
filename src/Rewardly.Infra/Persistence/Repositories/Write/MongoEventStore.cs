@@ -63,4 +63,9 @@ public class MongoEventStore : IEventStore
             throw new ConcurrencyException(aggregateId, expectedVersion, lastEvent.Version);
         }
     }
+
+    public Task<IReadOnlyCollection<Guid>> FindAggregateIdsWithExpiredCreditsAsync(DateTime expirationDate, CancellationToken cancellationToken)
+    {
+        throw new NotImplementedException();
+    }
 }
