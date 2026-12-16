@@ -4,11 +4,11 @@ namespace Rewardly.Domain.Entities;
 
 public sealed class Reward
 {
-    public Guid Id { get; private set; }
-    public string Name { get; private set; }
-    public string Description { get; private set; }
-    public int PointsCost { get; private set; }
-    public RewardCategoryType CategoryType { get; private set; }
+    public Guid Id { get; }
+    public string Name { get; }
+    public string Description { get; }
+    public int PointsCost { get; }
+    public RewardCategoryType CategoryType { get; }
     public bool IsActive { get; private set; }
 
     public Reward(string name, string description, int pointsCost, RewardCategoryType categoryType)

@@ -87,6 +87,3 @@ docker-compose.override.yml
 # =========================
 *.pid
 *.seed
-
-# Remove docs
-docs/

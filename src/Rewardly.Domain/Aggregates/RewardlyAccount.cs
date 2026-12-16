@@ -1,5 +1,6 @@
 ﻿using Rewardly.Domain.Abstractions;
 using Rewardly.Domain.DomainEvents.v1;
+using Rewardly.Domain.Entities;
 using Rewardly.Domain.Enums;
 using Rewardly.Domain.Interfaces.v1;
 using Rewardly.Domain.Specifications;
@@ -9,9 +10,13 @@ namespace Rewardly.Domain.Aggregates;
 
 public sealed class RewardlyAccount : AggregateRoot
 {
+    private readonly List<PointsLot> _pointsLots = new();
+
     public Guid UserId { get; private set; }
     public Balance Balance { get; private set; } = null!;
     public AccountStatus Status { get; private set; }
+    
+    public IReadOnlyCollection<PointsLot> PointsLots => _pointsLots;
 
     private RewardlyAccount() { }
 
@@ -59,15 +64,21 @@ public sealed class RewardlyAccount : AggregateRoot
         RaiseEvent(new RewardRedeemed(Id, rewardId, points));
     }
 
-    public void ExpirePoints(int points)
+    public void ExpirePoints()
     {
-        EnsureActive();
-        ValidatePoints(points);
+        var now = DateTime.UtcNow;
 
-        if (Balance.Value > points)
-        {
-            RaiseEvent(new PointsExpired(Id, points));
-        }
+        List<ExpiredPointsLot>? expiredLots = _pointsLots
+            .Where(lot => lot.ExpiresAt <= now && lot.RemainingPoints > 0)
+            .Select(lot => new ExpiredPointsLot(
+                lot.Id,
+                lot.RemainingPoints))
+            .ToList();
+
+        if (expiredLots.Count == 0)
+            return;
+
+        RaiseEvent(new PointsExpired(Id, expiredLots));
     }
 
     public void Block(string reason)
@@ -101,21 +112,45 @@ public sealed class RewardlyAccount : AggregateRoot
     private void Apply(PointsCredited @event)
     {
         Balance.Add(@event.Points);
+        _pointsLots.Add(new PointsLot(@event.EventId, @event.Points, @event.OccurredAt));
     }
 
     private void Apply(PointsDebited @event)
     {
         Balance.Subtract(@event.Points);
+        ConsumePointsFromLots(@event.Points);
     }
 
     private void Apply(PointsExpired @event)
     {
-        Balance.Subtract(@event.Points);
+        List<ExpiredPointsLot>? expiredLots = @event.ExpiredLots.ToList();
+
+        foreach (ExpiredPointsLot expiredLot in expiredLots)
+        {
+            PointsLot? lot = _pointsLots.SingleOrDefault(p => p.Id == expiredLot.LotId);
+
+            if (lot is null || expiredLot.Points > lot.RemainingPoints)
+                throw new DomainException("Aggregate state is inconsistent.", AggregateErrorCodes.AggregateStateInconsistent);
+        }
+
+        int totalPoints = @event.Points;
+
+        if (totalPoints > Balance.Value)
+            throw new DomainException("Aggregate state is inconsistent.", AggregateErrorCodes.AggregateStateInconsistent);
+
+        foreach (ExpiredPointsLot expiredLot in expiredLots)
+        {
+            PointsLot? lot = _pointsLots.Single(p => p.Id == expiredLot.LotId);
+            lot.Consume(expiredLot.Points);
+        }
+
+        Balance.Subtract(totalPoints);
     }
 
     private void Apply(RewardRedeemed @event)
     {
         Balance.Subtract(@event.Points);
+        ConsumePointsFromLots(@event.Points);
     }
 
     private void Apply(AccountBlocked @event)
@@ -145,5 +180,24 @@ public sealed class RewardlyAccount : AggregateRoot
     {
         if (!new HasSufficientBalance(points).IsSatisfiedBy(this))
             throw new DomainException("Insufficient balance", TransactionErrorCodes.InsufficientPoints);
+    }
+
+    private void ConsumePointsFromLots(int points)
+    {
+        int remainingToConsume = points;
+
+        foreach(PointsLot lot in _pointsLots)
+        {
+            if (remainingToConsume == 0)
+                break;
+
+            int amountToConsume = Math.Min(remainingToConsume, lot.RemainingPoints);
+            lot.Consume(amountToConsume);
+
+            remainingToConsume -= amountToConsume;
+        }
+
+        if (remainingToConsume > 0)
+            throw new DomainException("Aggregate state is inconsistent", AggregateErrorCodes.AggregateStateInconsistent);
     }
 }
