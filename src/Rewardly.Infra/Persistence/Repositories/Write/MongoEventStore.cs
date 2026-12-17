@@ -1,4 +1,5 @@
 ﻿using MongoDB.Driver;
+using Rewardly.Domain.DomainEvents.v1;
 using Rewardly.Domain.Exceptions;
 using Rewardly.Domain.Interfaces.v1;
 using Rewardly.Infra.Mapper;
@@ -64,8 +65,20 @@ public class MongoEventStore : IEventStore
         }
     }
 
-    public Task<IReadOnlyCollection<Guid>> FindAggregateIdsWithExpiredCreditsAsync(DateTime expirationDate, CancellationToken cancellationToken)
+    public async Task<IReadOnlyCollection<Guid>> FindAccountsWithPotentiallyExpiredPointsAsync(DateTime expirationCutoff, int batchSize, int skip, CancellationToken cancellationToken)
     {
-        throw new NotImplementedException();
+        var filter = Builders<EventDocument>.Filter.And(
+            Builders<EventDocument>.Filter.Eq(e => e.EventType, typeof(PointsCredited).Name),
+            Builders<EventDocument>.Filter.Lte(e => e.OccurredAt, expirationCutoff));
+
+        List<Guid>? aggregateIds = await _collection.Aggregate()
+            .Match(filter)
+            .Group(e => e.AggregateId, group => group.Key)
+            .SortBy(k => k)
+            .Skip(skip)
+            .Limit(batchSize)
+            .ToListAsync(cancellationToken);
+
+        return aggregateIds;
     }
 }

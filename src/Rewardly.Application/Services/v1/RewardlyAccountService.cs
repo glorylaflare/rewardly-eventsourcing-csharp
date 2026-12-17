@@ -76,12 +76,21 @@ public class RewardlyAccountService : IRewardlyAccountService
         _logger.LogInformation("Processo de resgate de recompensa foi concluído com sucesso. AggregateId: {AggregateId}", request.AggregateId);
     }
 
+    public async Task ExpirePointsAsync(Guid aggregateId, CancellationToken cancellationToken)
+    {
+        _logger.LogDebug("Processo de expiração de pontos foi iniciado. Aggregate: {Aggregate}", aggregateId);
+
+        await LoadAndSaveAggregateAsync(aggregateId, aggregate => aggregate.ExpirePoints(), cancellationToken);
+
+        _logger.LogInformation("Processo de expiração de pontos foi concluído com sucesso. AggregateId: {AggregateId}", aggregateId);
+    }
+
     private async Task LoadAndSaveAggregateAsync(Guid aggregateId, Action<RewardlyAccount> aggregateAction, CancellationToken cancellationToken)
     {
         RewardlyAccount? aggregate = await _repository.FindOneAsync(aggregateId, cancellationToken);
 
         if (aggregate is null)
-            throw new AggregateNotFoundException($"Nenhum aggregate foi encontrado com esse id {aggregateId}");
+            throw new AggregateNotFoundException($"No aggregate was found with this id {aggregateId}");
 
         aggregateAction(aggregate);
 
@@ -93,6 +102,9 @@ public class RewardlyAccountService : IRewardlyAccountService
         IReadOnlyCollection<IEvent> events = aggregate.GetUncommittedEvents()
             .ToList()
             .AsReadOnly();
+
+        if (events.Count == 0)
+            return;
 
         await _repository.SaveAsync(aggregate, cancellationToken);
 

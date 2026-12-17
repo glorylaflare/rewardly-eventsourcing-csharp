@@ -52,4 +52,12 @@ public interface IRewardlyAccountService
     /// <param name="cancellationToken">Token para cancelamento cooperativo da operação assíncrona.</param>
     /// <returns>Tarefa que representa a conclusão da operação de resgate.</returns>
     Task RedeemAsync(RedeemRewardRequest request, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Expira os pontos do agregado especificado.
+    /// </summary>
+    /// <param name="aggregateId">O identificador do agregado cujos pontos são expirados.</param>
+    /// <param name="cancellationToken">Um token para monitorar solicitações de cancelamento.</param>
+    /// <returns>Uma tarefa que representa a operação assíncrona de expiração.</returns>
+    Task ExpirePointsAsync(Guid aggregateId, CancellationToken cancellationToken);
 }

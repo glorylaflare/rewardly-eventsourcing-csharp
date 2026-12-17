@@ -16,6 +16,8 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
+await app.UseMongoDbInitialize();
+
 app.UseExceptionHandler();
 app.UseHttpsRedirection();
 app.MapControllers();
