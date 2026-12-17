@@ -191,6 +191,9 @@ public sealed class RewardlyAccount : AggregateRoot
             if (remainingToConsume == 0)
                 break;
 
+            if (lot.RemainingPoints == 0)
+                continue;
+
             int amountToConsume = Math.Min(remainingToConsume, lot.RemainingPoints);
             lot.Consume(amountToConsume);
 

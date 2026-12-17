@@ -24,10 +24,13 @@ public interface IEventStore
     Task<IReadOnlyCollection<IEvent>> LoadAsync(Guid aggregateId, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Busca os IDs de agregados que possuem créditos expirados na data de expiração especificada.
+    /// Recupera de forma assíncrona os identificadores de conta para contas que possam ter pontos expirados até a data de corte especificada.
     /// </summary>
-    /// <param name="expirationDate">A data usada para determinar se os créditos estão expirados.</param>
-    /// <param name="cancellationToken">Um token que pode cancelar a operação assíncrona.</param>
-    /// <returns>Uma tarefa que resolve para uma coleção somente leitura de IDs de agregados com créditos expirados.</returns>
-    Task<IReadOnlyCollection<Guid>> FindAggregateIdsWithExpiredCreditsAsync(DateTime expirationDate, CancellationToken cancellationToken);
+    /// <remarks>Os resultados são paginados usando <paramref name="batchSize"/> e <paramref name="skip"/>.</remarks>
+    /// <param name="expirationCutoff">A data e hora usadas como corte de expiração.</param>
+    /// <param name="batchSize">O número máximo de identificadores de conta a serem retornados no lote atual.</param>
+    /// <param name="skip">O número de contas correspondentes a serem ignoradas antes de retornar os resultados.</param>
+    /// <param name="cancellationToken">Um token usado para cancelar a operação assíncrona.</param>
+    /// <returns>Uma tarefa que representa a operação assíncrona e contém uma coleção somente leitura dos identificadores de conta correspondentes.</returns>
+    Task<IReadOnlyCollection<Guid>> FindAccountsWithPotentiallyExpiredPointsAsync(DateTime expirationCutoff, int batchSize,int skip, CancellationToken cancellationToken);
 }

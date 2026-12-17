@@ -5,6 +5,7 @@ using MongoDB.Driver;
 using Rewardly.Application.Interfaces.Repositories.Read;
 using Rewardly.Domain.Aggregates;
 using Rewardly.Domain.Interfaces.v1;
+using Rewardly.Infra.BackgroundServices;
 using Rewardly.Infra.Config;
 using Rewardly.Infra.Persistence;
 using Rewardly.Infra.Persistence.Connection;
@@ -17,6 +18,8 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
+        services.AddHostedService<PointsExpirationBackgroundService>();
+
         AddRepositories(services);
         AddMongoDriver(services, configuration);
 
@@ -67,5 +70,7 @@ public static class DependencyInjection
 
             return database.GetCollection<EventDocument>(settings.CollectionName);
         });
+
+        services.AddSingleton<MongoDbInitializer>();
     }
 }
