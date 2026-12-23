@@ -17,7 +17,7 @@ public sealed class Reward
         ArgumentException.ThrowIfNullOrWhiteSpace(description);
 
         if (pointsCost <= 0)
-            throw new DomainException("Points cost must be greater than zero.", RewardErrorCodes.PointsUndefined);
+            throw new DomainException("Points cost must be greater than zero.", RewardErrorCodes.InvalidPointsCost);
 
         Id = Guid.NewGuid();
         Name = name;
