@@ -6,7 +6,7 @@ using Rewardly.Infra.Mapper;
 
 namespace Rewardly.Infra.Persistence.Repositories.Write;
 
-public class MongoEventStore : IEventStore
+public sealed class MongoEventStore : IEventStore
 {
     private readonly IMongoCollection<EventDocument> _collection;
 

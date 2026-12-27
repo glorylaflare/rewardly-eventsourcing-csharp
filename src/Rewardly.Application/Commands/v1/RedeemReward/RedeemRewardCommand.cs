@@ -2,4 +2,4 @@
 
 namespace Rewardly.Application.Commands.v1.RedeemReward;
 
-public sealed record RedeemRewardCommand(Guid AggregateId, Guid RewardId, int Points) : ICommand<bool>;
+public sealed record RedeemRewardCommand(Guid AggregateId, Guid RewardId, int Points, string IdempotencyKey) : IIdempotencyCommand<bool>;

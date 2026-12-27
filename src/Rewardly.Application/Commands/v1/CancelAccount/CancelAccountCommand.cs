@@ -2,4 +2,4 @@
 
 namespace Rewardly.Application.Commands.v1.CancelAccount;
 
-public sealed record CancelAccountCommand(Guid AggregateId, string Reason) : ICommand<bool>;
+public sealed record CancelAccountCommand(Guid AggregateId, string Reason, string IdempotencyKey) : IIdempotencyCommand<bool>;

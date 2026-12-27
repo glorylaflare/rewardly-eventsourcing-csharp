@@ -2,4 +2,4 @@
 
 namespace Rewardly.Application.Commands.v1.CreateAccount;
 
-public sealed record CreateAccountCommand(Guid UserId) : ICommand<bool>;
+public sealed record CreateAccountCommand(Guid UserId, string IdempotencyKey) : IIdempotencyCommand<bool>;
