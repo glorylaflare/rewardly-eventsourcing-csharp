@@ -2,6 +2,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using MongoDB.Driver;
+using Rewardly.Application.Interfaces.Persistence;
 using Rewardly.Application.Interfaces.Repositories.Read;
 using Rewardly.Domain.Aggregates;
 using Rewardly.Domain.Interfaces.v1;
@@ -9,6 +10,7 @@ using Rewardly.Infra.BackgroundServices;
 using Rewardly.Infra.Config;
 using Rewardly.Infra.Persistence;
 using Rewardly.Infra.Persistence.Connection;
+using Rewardly.Infra.Persistence.Documents;
 using Rewardly.Infra.Persistence.Repositories.Read;
 using Rewardly.Infra.Persistence.Repositories.Write;
 
@@ -31,6 +33,8 @@ public static class DependencyInjection
         services.AddSingleton<IDbConnectionFactory, SqlConnectionFactory>();
 
         services.AddScoped<IEventStore, MongoEventStore>();
+        services.AddScoped<IIdempotencyStore, MongoIdempotencyStore>();
+
         services.AddScoped<IRepository<RewardlyAccount>, RewardlyAccountRepository>();
         services.AddScoped<IRewardAccountRepository, RewardAccountRepository>();
         services.AddScoped<IRewardTransactionRepository, RewardTransactionRepository>();
@@ -68,7 +72,18 @@ public static class DependencyInjection
                 .GetRequiredService<IOptions<MongoDbSettings>>()
                 .Value;
 
-            return database.GetCollection<EventDocument>(settings.CollectionName);
+            return database.GetCollection<EventDocument>(settings.EventCollectionName);
+        });
+
+        services.AddSingleton(serviceProvider =>
+        {
+            IMongoDatabase database = serviceProvider.GetRequiredService<IMongoDatabase>();
+
+            MongoDbSettings settings = serviceProvider
+                .GetRequiredService<IOptions<MongoDbSettings>>()
+                .Value;
+
+            return database.GetCollection<IdempotencyDocument>(settings.IdempotencyCollectionName);
         });
 
         services.AddSingleton<MongoDbInitializer>();

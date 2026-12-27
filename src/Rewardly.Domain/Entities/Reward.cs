@@ -13,6 +13,12 @@ public sealed class Reward
 
     public Reward(string name, string description, int pointsCost, RewardCategoryType categoryType)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        ArgumentException.ThrowIfNullOrWhiteSpace(description);
+
+        if (pointsCost <= 0)
+            throw new DomainException("Points cost must be greater than zero.", RewardErrorCodes.InvalidPointsCost);
+
         Id = Guid.NewGuid();
         Name = name;
         Description = description;

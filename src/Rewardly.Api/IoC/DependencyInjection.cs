@@ -1,6 +1,7 @@
 ﻿using Rewardly.Api.Handlers;
 using Rewardly.Api.Mapper;
 using Rewardly.Infra.Config;
+using System.Reflection;
 
 namespace Rewardly.Api.IoC;
 
@@ -11,9 +12,21 @@ public static class DependencyInjection
         services.AddApplication();
         services.AddInfrastructure(configuration);
 
+        AddSwaggerGen(services);
         AddExceptionHandler(services);
 
         return services;
+    }
+
+    private static void AddSwaggerGen(IServiceCollection services)
+    {
+        services.AddSwaggerGen(options =>
+        {
+            string xmlFile = $"{Assembly.GetExecutingAssembly().GetName().Name}.xml";
+            string xmlPath = Path.Combine(AppContext.BaseDirectory, xmlFile);
+
+            options.IncludeXmlComments(xmlPath);
+        });
     }
 
     private static void AddExceptionHandler(IServiceCollection services)

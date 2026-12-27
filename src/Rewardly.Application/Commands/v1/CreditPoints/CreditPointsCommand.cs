@@ -2,4 +2,4 @@
 
 namespace Rewardly.Application.Commands.v1.CreditPoints;
 
-public sealed record CreditPointsCommand(Guid AggregateId, int Points, string Reason) : ICommand<bool>;
+public sealed record CreditPointsCommand(Guid AggregateId, int Points, string Reason, string IdempotencyKey) : IIdempotencyCommand<bool>;

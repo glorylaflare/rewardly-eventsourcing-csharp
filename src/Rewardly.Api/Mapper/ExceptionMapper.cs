@@ -24,6 +24,8 @@ public sealed class ExceptionMapper : IExceptionMapper
             ConcurrencyException => HttpStatusCode.Conflict,
             AggregateNotFoundException => HttpStatusCode.NotFound,
             DomainException => HttpStatusCode.BadRequest,
+            IdempotencyConflictException => HttpStatusCode.Conflict,
+            IdempotencyInProgressException => HttpStatusCode.Conflict,
             _ => HttpStatusCode.InternalServerError
         };
 
