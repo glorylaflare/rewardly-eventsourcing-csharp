@@ -9,4 +9,5 @@ public sealed class MongoDbSettings
 
     public string EventCollectionName { get; set; } = null!;
     public string IdempotencyCollectionName { get; set; } = null!;
+    public string SnapshotCollectionName { get; set; } = null!;
 }

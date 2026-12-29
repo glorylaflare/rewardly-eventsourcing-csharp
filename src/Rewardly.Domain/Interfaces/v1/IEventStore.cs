@@ -14,14 +14,15 @@ public interface IEventStore
     /// <param name="cancellationToken">Token para cancelamento cooperativo da operação assíncrona.</param>
     /// <returns>Tarefa assíncrona que representa a conclusão da persistência.</returns>
     Task SaveAsync(Guid aggregateId, int expectedVersion, IEnumerable<IEvent> uncommittedEvents, CancellationToken cancellationToken);
-    
+
     /// <summary>
     /// Recupera o histórico completo de eventos associado a um agregado.
     /// </summary>
     /// <param name="aggregateId">Identificador do agregado a ser reconstituído.</param>
+    /// <param name="fromVersion">A versão do agregado a partir da qual o carregamento de eventos é iniciado. Eventos com versão superior a este valor são retornados.</param>
     /// <param name="cancellationToken">Token para cancelamento cooperativo da operação assíncrona.</param>
     /// <returns>Coleção somente leitura com os eventos do agregado, em ordem de persistência.</returns>
-    Task<IReadOnlyCollection<IEvent>> LoadAsync(Guid aggregateId, CancellationToken cancellationToken);
+    Task<IReadOnlyCollection<IEvent>> LoadAsync(Guid aggregateId, int fromVersion, CancellationToken cancellationToken);
 
     /// <summary>
     /// Recupera de forma assíncrona os identificadores de conta para contas que possam ter pontos expirados até a data de corte especificada.
