@@ -3,6 +3,7 @@ using Rewardly.Domain.DomainEvents.v1;
 using Rewardly.Domain.Entities;
 using Rewardly.Domain.Enums;
 using Rewardly.Domain.Interfaces.v1;
+using Rewardly.Domain.Snapshots;
 using Rewardly.Domain.Specifications;
 using Rewardly.Domain.ValueObjects;
 
@@ -40,6 +41,49 @@ public sealed class RewardlyAccount : AggregateRoot
         account.LoadFromHistory(events);
         return account;
     }
+
+    public static RewardlyAccount FromSnapshot(Guid aggregateId, int version, RewardlyAccountSnapshotState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+
+        if (aggregateId == Guid.Empty)
+            throw new ArgumentException("AggregateId cannot be empty.", nameof(aggregateId));
+
+        if (version <= 0)
+            throw new ArgumentOutOfRangeException(nameof(version));
+
+
+        RewardlyAccount account = new RewardlyAccount
+        {
+            Id = aggregateId,
+            UserId = state.UserId,
+            Balance = new Balance(state.Balance),
+            Status = state.Status
+        };
+
+        foreach (PointsLotSnapshotState lot in state.PointsLots)
+        {
+            account._pointsLots.Add(
+                PointsLot.Restore(lot.Id, lot.Points, lot.RemainingPoints, lot.CreditedAt));
+        }
+
+        account.RestoreVersion(version);
+
+        return account;
+    }
+
+    public RewardlyAccountSnapshotState CreateSnapshotState()
+        => new RewardlyAccountSnapshotState(
+            UserId,
+            Balance.Value,
+            Status,
+            _pointsLots.Select(p => new PointsLotSnapshotState(
+                p.Id,
+                p.Points,
+                p.RemainingPoints,
+                p.CreditedAt))
+            .ToList());
+
 
     public void CreditPoint(int points, string? reason)
     {

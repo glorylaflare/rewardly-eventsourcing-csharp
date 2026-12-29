@@ -29,8 +29,21 @@ public abstract class AggregateRoot : IAggregateRoot
 
     public void LoadFromHistory(IEnumerable<IEvent> events)
     {
+        ArgumentNullException.ThrowIfNull(events);
+
+        if (_uncommittedEvents.Count > 0)
+            throw new InvalidOperationException("Cannot load history when uncommitted events exist.");
+
         foreach (IEvent @event in events)
         {
+            int expectedVersion = Version + 1;
+
+            if (@event.Version != expectedVersion)
+                throw new InvalidOperationException($"Invalid event sequence. Expected version {expectedVersion}, but received {@event.Version}.");
+            
+            if (Version > 0 && @event.AggregateId != Id)
+                throw new InvalidOperationException($"Event belongs to another aggregate. Expected {Id}, but received {@event.AggregateId}.");
+            
             ApplyEvent(@event);
             Version = @event.Version;
         }
@@ -53,9 +66,17 @@ public abstract class AggregateRoot : IAggregateRoot
             _applyMethodsCache[aggregateType] = methods;
         }
 
-        if (methods.TryGetValue(@event.GetType(), out var method))
-        {
-            method.Invoke(this, new object[] { @event });
-        }
+        if (!methods.TryGetValue(@event.GetType(), out MethodInfo? method))
+            throw new InvalidOperationException($"No Apply method found for event type '{@event.GetType().Name}' in aggregate '{@aggregateType.Name}'.");
+
+        method.Invoke(this, new object[] { @event });
+    }
+
+    protected void RestoreVersion(int version)
+    {
+        if (version < 0)
+            throw new ArgumentOutOfRangeException(nameof(version));
+
+        Version = version;
     }
 }

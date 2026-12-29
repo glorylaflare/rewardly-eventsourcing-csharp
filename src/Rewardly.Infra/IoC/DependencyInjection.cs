@@ -34,6 +34,7 @@ public static class DependencyInjection
 
         services.AddScoped<IEventStore, MongoEventStore>();
         services.AddScoped<IIdempotencyStore, MongoIdempotencyStore>();
+        services.AddScoped<ISnapshotStore, MongoSnapshotStore>();
 
         services.AddScoped<IRepository<RewardlyAccount>, RewardlyAccountRepository>();
         services.AddScoped<IRewardAccountRepository, RewardAccountRepository>();
@@ -84,6 +85,17 @@ public static class DependencyInjection
                 .Value;
 
             return database.GetCollection<IdempotencyDocument>(settings.IdempotencyCollectionName);
+        });
+
+        services.AddSingleton(serviceProvider =>
+        {
+            IMongoDatabase database = serviceProvider.GetRequiredService<IMongoDatabase>();
+
+            MongoDbSettings settings = serviceProvider
+                .GetRequiredService<IOptions<MongoDbSettings>>()
+                .Value;
+
+            return database.GetCollection<SnapshotDocument>(settings.SnapshotCollectionName);
         });
 
         services.AddSingleton<MongoDbInitializer>();

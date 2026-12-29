@@ -20,9 +20,7 @@ public sealed class MongoEventStore : IEventStore
         List<EventDocument>? eventDocuments = uncommittedEvents.Select(EventMapper.ToDocument).ToList();
 
         if (eventDocuments.Count == 0)
-        {
             return;
-        }
 
         await EnsureExpectedVersion(
             aggregateId, 
@@ -34,10 +32,12 @@ public sealed class MongoEventStore : IEventStore
             cancellationToken: cancellationToken);
     }
 
-    public async Task<IReadOnlyCollection<IEvent>> LoadAsync(Guid aggregateId, CancellationToken cancellationToken)
+    public async Task<IReadOnlyCollection<IEvent>> LoadAsync(Guid aggregateId, int fromVersion, CancellationToken cancellationToken)
     {
-        List<EventDocument>? documents = await _collection.Find(x => x.AggregateId == aggregateId)
-            .SortBy(x => x.Version)
+        List<EventDocument>? documents = await _collection.Find(e => 
+                e.AggregateId == aggregateId && 
+                e.Version > fromVersion)
+            .SortBy(e => e.Version)
             .ToListAsync(cancellationToken);
 
         return documents.Select(EventMapper.ToDomainEvent)
@@ -60,9 +60,7 @@ public sealed class MongoEventStore : IEventStore
         }
 
         if (lastEvent.Version != expectedVersion)
-        {
             throw new ConcurrencyException(aggregateId, expectedVersion, lastEvent.Version);
-        }
     }
 
     public async Task<IReadOnlyCollection<Guid>> FindAccountsWithPotentiallyExpiredPointsAsync(DateTime expirationCutoff, int batchSize, int skip, CancellationToken cancellationToken)
