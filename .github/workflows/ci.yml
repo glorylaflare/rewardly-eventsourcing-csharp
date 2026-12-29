@@ -91,10 +91,18 @@ jobs:
             ${{ runner.os }}-nuget-
 
       - name: Run unit tests
-        run: dotnet test tests/Rewardly.UnitTests/Rewardly.UnitTests.csproj -c $BUILD_CONFIGURATION --logger "trx;LogFileName=unit-tests.trx"
+        run: dotnet test tests/Rewardly.UnitTests/Rewardly.UnitTests.csproj -c $BUILD_CONFIGURATION --collect:"XPlat Code Coverage" --results-directory ./TestResults/unit --logger "trx;LogFileName=unit-tests.trx"
 
+      # Os testes de integração sobem um MongoDB descartável via Testcontainers (Docker já disponível no ubuntu-latest)
       - name: Run integration tests
-        run: dotnet test tests/Rewardly.IntegrationTests/Rewardly.IntegrationTests.csproj -c $BUILD_CONFIGURATION --logger "trx;LogFileName=integration-tests.trx"
+        run: dotnet test tests/Rewardly.IntegrationTests/Rewardly.IntegrationTests.csproj -c $BUILD_CONFIGURATION --collect:"XPlat Code Coverage" --results-directory ./TestResults/integration --logger "trx;LogFileName=integration-tests.trx"
+
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@v5
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: ./TestResults/**/coverage.cobertura.xml
+          fail_ci_if_error: false
 
       - name: Upload test results
         if: always()

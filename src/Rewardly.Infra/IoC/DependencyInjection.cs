@@ -43,6 +43,8 @@ public static class DependencyInjection
 
     private static void AddMongoDriver(IServiceCollection services, IConfiguration configuration)
     {
+        MongoSerialization.Configure();
+
         services.Configure<MongoDbSettings>(configuration.GetSection(MongoDbSettings.SectionName));
 
         services.AddSingleton<IMongoClient>(serviceProvider =>

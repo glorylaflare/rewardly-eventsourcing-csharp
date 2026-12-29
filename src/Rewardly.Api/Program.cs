@@ -23,3 +23,6 @@ app.UseHttpsRedirection();
 app.MapControllers();
 app.MapHealthChecks("/health");
 await app.RunAsync();
+
+// Expõe o Program para WebApplicationFactory nos testes de integração
+public partial class Program { }

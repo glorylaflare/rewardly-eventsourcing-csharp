@@ -11,9 +11,19 @@
 
   <ItemGroup>
     <PackageReference Include="coverlet.collector" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="NSubstitute" />
+    <PackageReference Include="Testcontainers.MongoDb" />
     <PackageReference Include="xunit" />
     <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Rewardly.Api\Rewardly.Api.csproj" />
+    <ProjectReference Include="..\..\src\Rewardly.Application\Rewardly.Application.csproj" />
+    <ProjectReference Include="..\..\src\Rewardly.Domain\Rewardly.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Rewardly.Infra\Rewardly.Infra.csproj" />
   </ItemGroup>
 
   <ItemGroup>

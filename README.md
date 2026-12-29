@@ -56,7 +56,7 @@ Status de referência: 2026-09-06.
 | Write Side (comandos, domínio e event store) | Implementado |
 | Read Side (projeções e consultas) | Implementado |
 | Pipeline de execução (logging, validação e tratamento de exceções) | Implementado |
-| Testes automatizados | Projetos de teste criados (`Rewardly.UnitTests`, `Rewardly.IntegrationTests`), sem casos implementados |
+| Testes automatizados | Suíte unitária e de integração implementadas (ver seção Testes) |
 | Observabilidade (métricas/tracing) | Planejado |
 | CI/CD | Planejado |
 
@@ -83,6 +83,20 @@ dotnet run --project .\src\Rewardly.Api\Rewardly.Api.csproj
 ```
 
 A API expõe Swagger em desenvolvimento (`/swagger`) e health check em `/health`.
+
+## **Testes**
+
+- `tests/Rewardly.UnitTests`: domínio, Event Sourcing/snapshots, pipeline, handlers, projeções, repositório de agregados e tratamento de exceções (sem infraestrutura externa).
+- `tests/Rewardly.IntegrationTests`: MongoDB real (event store, snapshots, idempotência, índices), contratos HTTP via `WebApplicationFactory` e fluxos ponta a ponta.
+
+```bash
+dotnet test                                   # toda a suíte
+dotnet test --collect:"XPlat Code Coverage"   # com cobertura (Cobertura em TestResults/)
+```
+
+Os testes com MongoDB usam um container descartável (Testcontainers; requer Docker). Sem Docker, defina `REWARDLY_TEST_MONGO` com a connection string de um MongoDB local (ex.: `mongodb://localhost:27017`); sem nenhum dos dois, esses testes são ignorados. O read model (SQL Server) é substituído por implementações em memória nos testes de API.
+
+Testes marcados com `Skip = "BUG: ..."` documentam defeitos conhecidos e passam a valer assim que o defeito for corrigido.
 
 ## **Documentação**
 
