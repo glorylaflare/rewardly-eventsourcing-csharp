@@ -1,6 +1,6 @@
 # Rewardly — Event Sourcing (C#)
 
-![.NET](https://img.shields.io/badge/.NET-8.0-512BD4?logo=dotnet) ![Status](https://img.shields.io/badge/status-em%20desenvolvimento-yellow) ![Event Sourcing](https://img.shields.io/badge/pattern-Event%20Sourcing%20%2B%20CQRS-blue) [![CI](https://github.com/glorylaflare/rewardly-eventsourcing-csharp/actions/workflows/ci.yml/badge.svg)](https://github.com/glorylaflare/rewardly-eventsourcing-csharp/actions/workflows/ci.yml) [![codecov](https://codecov.io/gh/glorylaflare/rewardly-eventsourcing-csharp/graph/badge.svg)](https://codecov.io/gh/glorylaflare/rewardly-eventsourcing-csharp)
+![.NET](https://img.shields.io/badge/.NET-8.0-512BD4?logo=dotnet) ![Status](https://img.shields.io/badge/status-conclu%C3%ADdo-brightgreen) ![Event Sourcing](https://img.shields.io/badge/pattern-Event%20Sourcing%20%2B%20CQRS-blue) [![CI](https://github.com/glorylaflare/rewardly-eventsourcing-csharp/actions/workflows/ci.yml/badge.svg)](https://github.com/glorylaflare/rewardly-eventsourcing-csharp/actions/workflows/ci.yml) [![codecov](https://codecov.io/gh/glorylaflare/rewardly-eventsourcing-csharp/graph/badge.svg?token=UDPY56J88C)](https://codecov.io/gh/glorylaflare/rewardly-eventsourcing-csharp)
 
 - [Rewardly — Event Sourcing (C#)](#rewardly--event-sourcing-c)
   - [**Visão Geral**](#visão-geral)
@@ -58,10 +58,11 @@ Status de referência: 2026-12-30.
 | Pipeline de execução (logging, idempotência, validação e tratamento de exceções) | Implementado |
 | Testes automatizados | Suítes unitária e de integração implementadas, com cobertura enviada ao Codecov |
 | CI | GitHub Actions (build, testes e cobertura) |
-| Observabilidade (métricas/tracing) | Planejado |
+| Logs estruturados e correlação (`X-Correlation-ID`) | Implementado |
+| Observabilidade (métricas/tracing distribuído) | Planejado |
 | CD | Planejado |
 
-O core de Event Sourcing (write side) e o modelo de leitura materializado (read side) estão funcionais ponta a ponta. O foco atual é evoluir observabilidade e automação de entrega.
+O core de Event Sourcing (write side) e o modelo de leitura materializado (read side) estão funcionais ponta a ponta, e o projeto está concluído dentro do escopo definido. Métricas, tracing distribuído e CD ficam como possíveis evoluções futuras.
 
 ## **Stack Tecnológica**
 
@@ -101,6 +102,8 @@ Os testes com MongoDB usam um container descartável (Testcontainers; requer Doc
 - [Arquitetura e detalhes técnicos](./docs/ARCHITECTURE.md) — domínio, write/read side, pipeline, idempotência, snapshots, API, testes, diagrama de sequência e configuração.
 
 ## **Próximos Passos**
+
+Fora do escopo desta versão, mas possíveis evoluções:
 
 - testes de integração do read model contra SQL Server real;
 - expor o replay de projeções (hoje disponível apenas como serviço interno);
