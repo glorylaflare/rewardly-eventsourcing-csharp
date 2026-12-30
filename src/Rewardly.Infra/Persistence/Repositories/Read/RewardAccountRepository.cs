@@ -28,8 +28,7 @@ public class RewardAccountRepository : IRewardAccountRepository
         await connection.ExecuteAsync(command);
     }
 
-    // REFATORAR COM 2 FINDBYID E FINDBYAGGREGATEID
-    public async Task<RewardAccount?> FindAsync(Guid userId, CancellationToken cancellationToken)
+    public async Task<RewardAccount?> FindByUserIdAsync(Guid userId, CancellationToken cancellationToken)
     {
         const string sql = """
             SELECT * FROM RewardAccounts
@@ -43,18 +42,35 @@ public class RewardAccountRepository : IRewardAccountRepository
         return await connection.QuerySingleOrDefaultAsync<RewardAccount>(command);
     }
 
+    public async Task<RewardAccount?> FindByAggregateIdAsync(Guid aggregateId, CancellationToken cancellationToken)
+    {
+        const string sql = """
+            SELECT * FROM RewardAccounts
+            WHERE Id = @AggregateId;
+            """;
+
+        using var connection = _connectionFactory.CreateConnection();
+
+        var command = new CommandDefinition(sql, new { AggregateId = aggregateId }, cancellationToken: cancellationToken);
+
+        return await connection.QuerySingleOrDefaultAsync<RewardAccount>(command);
+    }
+
     public async Task UpdateAsync(RewardAccount account, CancellationToken cancellationToken)
     {
         const string sql = """
             UPDATE RewardAccounts
             SET Balance = @Balance, Status = @Status, UpdatedAt = @UpdatedAt
-            WHERE UserId = @UserId;
+            WHERE Id = @Id;
             """;
 
         using var connection = _connectionFactory.CreateConnection();
 
         var command = new CommandDefinition(sql, account, cancellationToken: cancellationToken);
 
-        await connection.ExecuteAsync(command);
+        int affectedRows = await connection.ExecuteAsync(command);
+
+        if (affectedRows == 0)
+            throw new InvalidOperationException($"Reward account '{account.Id}' was not found in the read model.");
     }
 }

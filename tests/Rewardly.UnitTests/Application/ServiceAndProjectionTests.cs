@@ -219,13 +219,13 @@ public class ProjectionDispatcherTests
 public class ProjectionHandlerTests
 {
     private readonly IRewardAccountRepository _accounts = Substitute.For<IRewardAccountRepository>();
-    private readonly IRewardTransactionRepository _transactions = Substitute.For<IRewardTransactionRepository>();
+    private readonly IRewardProjectionRepository _projection = Substitute.For<IRewardProjectionRepository>();
     private readonly Guid _aggregateId = Guid.NewGuid();
 
     private RewardAccount ExistingAccount(int balance = 100)
     {
         RewardAccount account = new(_aggregateId, Guid.NewGuid(), balance, AccountStatus.Active, DateTime.UtcNow.AddDays(-1));
-        _accounts.FindAsync(_aggregateId, Arg.Any<CancellationToken>()).Returns(account);
+        _accounts.FindByAggregateIdAsync(_aggregateId, Arg.Any<CancellationToken>()).Returns(account);
         return account;
     }
 
@@ -242,56 +242,60 @@ public class ProjectionHandlerTests
     }
 
     [Fact]
-    public async Task PointsCredited_ShouldIncreaseBalanceAndAddCreditTransaction()
+    public async Task PointsCredited_ShouldApplyCreditTransactionWithPositiveBalanceChange()
     {
-        RewardAccount account = ExistingAccount(100);
         PointsCredited @event = new(_aggregateId, 40, "r");
+        using CancellationTokenSource cts = new();
 
-        await new PointsCreditedProjectionHandler(_accounts, _transactions).HandleAsync(@event, default);
+        await new PointsCreditedProjectionHandler(_projection).HandleAsync(@event, cts.Token);
 
-        Assert.Equal(140, account.Balance);
-        await _accounts.Received(1).UpdateAsync(account, Arg.Any<CancellationToken>());
-        await _transactions.Received(1).AddAsync(
-            Arg.Is<RewardTransaction>(t => t.Id == @event.EventId && t.AccountId == _aggregateId && t.Type == TransactionType.Credit && t.Points == 40),
-            Arg.Any<CancellationToken>());
+        await _projection.Received(1).ApplyTransactionAsync(
+            Arg.Is<RewardTransaction>(t => t.Id == @event.EventId && t.AccountId == _aggregateId && t.Type == TransactionType.Credit && t.Points == 40 && t.OccurredAt == @event.OccurredAt),
+            40,
+            cts.Token);
     }
 
     [Fact]
-    public async Task PointsDebited_ShouldDecreaseBalanceAndAddDebitTransaction()
+    public async Task PointsDebited_ShouldApplyDebitTransactionWithNegativeBalanceChange()
     {
-        RewardAccount account = ExistingAccount(100);
+        await new PointsDebitedProjectionHandler(_projection).HandleAsync(new PointsDebited(_aggregateId, 30, "r"), default);
 
-        await new PointsDebitedProjectionHandler(_transactions, _accounts).HandleAsync(new PointsDebited(_aggregateId, 30, "r"), default);
-
-        Assert.Equal(70, account.Balance);
-        await _transactions.Received(1).AddAsync(Arg.Is<RewardTransaction>(t => t.Type == TransactionType.Debit && t.Points == 30), Arg.Any<CancellationToken>());
+        await _projection.Received(1).ApplyTransactionAsync(
+            Arg.Is<RewardTransaction>(t => t.Type == TransactionType.Debit && t.Points == 30 && t.AccountId == _aggregateId), -30, Arg.Any<CancellationToken>());
     }
 
     [Fact]
-    public async Task RewardRedeemed_ShouldDecreaseBalanceAndAddRedemptionTransaction()
+    public async Task RewardRedeemed_ShouldApplyRedemptionTransactionWithNegativeBalanceChange()
     {
-        RewardAccount account = ExistingAccount(100);
+        await new RewardRedeemedProjectionHandler(_projection).HandleAsync(new RewardRedeemed(_aggregateId, Guid.NewGuid(), 60), default);
 
-        await new RewardRedeemedProjectionHandler(_transactions, _accounts).HandleAsync(new RewardRedeemed(_aggregateId, Guid.NewGuid(), 60), default);
-
-        Assert.Equal(40, account.Balance);
-        await _transactions.Received(1).AddAsync(Arg.Is<RewardTransaction>(t => t.Type == TransactionType.Redemption && t.Points == 60), Arg.Any<CancellationToken>());
+        await _projection.Received(1).ApplyTransactionAsync(
+            Arg.Is<RewardTransaction>(t => t.Type == TransactionType.Redemption && t.Points == 60), -60, Arg.Any<CancellationToken>());
     }
 
     [Fact]
-    public async Task PointsExpired_ShouldDecreaseBalanceByTotalAndAddExpirationTransaction()
+    public async Task PointsExpired_ShouldApplyExpirationTransactionForTheTotalOfLots()
     {
-        RewardAccount account = ExistingAccount(100);
         PointsExpired @event = new(_aggregateId, new[] { new Rewardly.Domain.Entities.ExpiredPointsLot(Guid.NewGuid(), 10), new Rewardly.Domain.Entities.ExpiredPointsLot(Guid.NewGuid(), 15) });
 
-        await new PointsExpiredProjectionHandler(_accounts, _transactions).HandleAsync(@event, default);
+        await new PointsExpiredProjectionHandler(_projection).HandleAsync(@event, default);
 
-        Assert.Equal(75, account.Balance);
-        await _transactions.Received(1).AddAsync(Arg.Is<RewardTransaction>(t => t.Type == TransactionType.Expiration && t.Points == 25), Arg.Any<CancellationToken>());
+        await _projection.Received(1).ApplyTransactionAsync(
+            Arg.Is<RewardTransaction>(t => t.Type == TransactionType.Expiration && t.Points == 25), -25, Arg.Any<CancellationToken>());
     }
 
     [Fact]
-    public async Task AccountBlocked_AndCancelled_ShouldUpdateStatus()
+    public async Task ProjectionFailure_ShouldPropagate()
+    {
+        _projection.ApplyTransactionAsync(Arg.Any<RewardTransaction>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromException(new InvalidOperationException("account missing")));
+
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => new PointsCreditedProjectionHandler(_projection).HandleAsync(new PointsCredited(_aggregateId, 1, null), default));
+    }
+
+    [Fact]
+    public async Task AccountBlocked_AndCancelled_ShouldUpdateStatusLookingUpByAggregateId()
     {
         RewardAccount account = ExistingAccount();
 
@@ -301,33 +305,17 @@ public class ProjectionHandlerTests
         await new AccountCancelledProjectionHandler(_accounts).HandleAsync(new AccountCancelled(_aggregateId, "r"), default);
         Assert.Equal(AccountStatus.Cancelled, account.Status);
         await _accounts.Received(2).UpdateAsync(account, Arg.Any<CancellationToken>());
+        await _accounts.DidNotReceiveWithAnyArgs().FindByUserIdAsync(default, default);
     }
 
     [Fact]
-    public async Task Handlers_WhenAccountProjectionIsMissing_ShouldDoNothing()
+    public async Task StatusHandlers_WhenAccountProjectionIsMissing_ShouldDoNothing()
     {
-        _accounts.FindAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns((RewardAccount?)null);
+        _accounts.FindByAggregateIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns((RewardAccount?)null);
 
-        await new PointsCreditedProjectionHandler(_accounts, _transactions).HandleAsync(new PointsCredited(_aggregateId, 1, null), default);
         await new AccountBlockedProjectionHandler(_accounts).HandleAsync(new AccountBlocked(_aggregateId, "r"), default);
+        await new AccountCancelledProjectionHandler(_accounts).HandleAsync(new AccountCancelled(_aggregateId, "r"), default);
 
         await _accounts.DidNotReceiveWithAnyArgs().UpdateAsync(default!, default);
-        await _transactions.DidNotReceiveWithAnyArgs().AddAsync(default!, default);
-    }
-
-    /// <summary>
-    /// BUG conhecido: os handlers localizam a projeção com <c>FindAsync(@event.AggregateId)</c>, mas o repositório de leitura
-    /// busca por <c>UserId</c>. Como AggregateId != UserId, a projeção nunca é encontrada em produção.
-    /// </summary>
-    [Fact(Skip = "BUG: projeção busca a conta por AggregateId, mas IRewardAccountRepository.FindAsync consulta por UserId.")]
-    public async Task PointsCredited_ShouldLocateTheProjectionByUserIdNotAggregateId()
-    {
-        Guid userId = Guid.NewGuid();
-        RewardAccount account = new(_aggregateId, userId, 0, AccountStatus.Active, DateTime.UtcNow);
-        _accounts.FindAsync(userId, Arg.Any<CancellationToken>()).Returns(account);
-
-        await new PointsCreditedProjectionHandler(_accounts, _transactions).HandleAsync(new PointsCredited(_aggregateId, 10, "r"), default);
-
-        Assert.Equal(10, account.Balance);
     }
 }

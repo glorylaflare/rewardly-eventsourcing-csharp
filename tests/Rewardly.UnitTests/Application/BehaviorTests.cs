@@ -65,7 +65,7 @@ public class ValidationBehaviorTests
     /// BUG conhecido: o ValidationContext é compartilhado entre os validators, então os erros do primeiro
     /// validator são reportados novamente pelos demais (aqui: 4 erros em vez de 2).
     /// </summary>
-    [Fact(Skip = "BUG: ValidationBehavior compartilha um único ValidationContext entre validators e duplica erros.")]
+    [Fact]
     public async Task HandleAsync_WithMultipleValidators_ShouldNotDuplicateErrors()
     {
         var behavior = new ValidationBehavior<PlainCommand, string>(new IValidator<PlainCommand>[] { new PositiveValueValidator(), new EvenValueValidator() });

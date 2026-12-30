@@ -1,5 +1,4 @@
-﻿
-using Rewardly.Application.Commands.v1.BlockAccount;
+﻿using Rewardly.Application.Commands.v1.BlockAccount;
 using Rewardly.Application.Commands.v1.CancelAccount;
 using Rewardly.Application.Commands.v1.CreditPoints;
 using Rewardly.Application.Commands.v1.DebitPoints;
@@ -9,6 +8,7 @@ using Rewardly.Application.Interfaces.Bus.Query;
 using Rewardly.Application.Queries.v1.GetAccount;
 using Rewardly.Application.Queries.v1.GetBalance;
 using Rewardly.Application.Queries.v1.GetTransactions;
+using Rewardly.Application.Requests;
 using Rewardly.Domain.Interfaces.v1;
 using System.ComponentModel.DataAnnotations;
 using System.Net;
@@ -38,11 +38,8 @@ public class RewardlyController : ApiControllerBase
     /// <summary>
     /// Cria uma nova conta no programa de fidelidade.
     /// </summary>
-    /// <param name="command">Dados necessários para criação da conta.</param>
-    /// <param name="idempotencyKey">
-    /// Chave utilizada para garantir que a mesma operação
-    /// não seja executada mais de uma vez.
-    /// </param>
+    /// <param name="request">Dados necessários para criação da conta.</param>
+    /// <param name="idempotencyKey">Chave utilizada para garantir que a mesma operação não seja executada mais de uma vez.</param>
     /// <param name="cancellationToken">Token de cancelamento da requisição.</param>
     /// <returns>Resultado da operação de criação da conta.</returns>
     /// <response code="201">Conta criada com sucesso.</response>
@@ -55,21 +52,17 @@ public class RewardlyController : ApiControllerBase
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
     public Task<IActionResult> PostCreateAccount(
-        [FromBody] CreateAccountCommand command,
+        [FromBody] CreateAccountRequest request,
         [FromHeader(Name = "Idempotency-Key"), Required] string idempotencyKey,
         CancellationToken cancellationToken)
-    {
-        command = command with { IdempotencyKey = idempotencyKey };
-
-        return ExecuteAsync(
-            () => _commandBus.SendAsync(command, cancellationToken),
+        => ExecuteAsync(
+            () => _commandBus.SendAsync(new CreateAccountCommand(request.UserId, idempotencyKey), cancellationToken),
             HttpStatusCode.Created);
-    }
 
     /// <summary>
     /// Bloqueia uma conta do programa de fidelidade.
     /// </summary>
-    /// <param name="command">Dados necessários para bloquear a conta.</param>
+    /// <param name="request">Dados necessários para bloquear a conta.</param>
     /// <param name="idempotencyKey">Chave de idempotência da operação.</param>
     /// <param name="cancellationToken">Token de cancelamento da requisição.</param>
     /// <returns>Resultado da operação de bloqueio.</returns>
@@ -83,21 +76,17 @@ public class RewardlyController : ApiControllerBase
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
     public Task<IActionResult> PostBlockAccount(
-        [FromBody] BlockAccountCommand command,
+        [FromBody] BlockAccountRequest request,
         [FromHeader(Name = "Idempotency-Key"), Required] string idempotencyKey,
         CancellationToken cancellationToken)
-    {
-        command = command with { IdempotencyKey = idempotencyKey };
-
-        return ExecuteAsync(
-            () => _commandBus.SendAsync(command, cancellationToken),
+        => ExecuteAsync(
+            () => _commandBus.SendAsync(new BlockAccountCommand(request.AggregateId, request.Reason, idempotencyKey), cancellationToken),
             HttpStatusCode.OK);
-    }
 
     /// <summary>
     /// Cancela uma conta do programa de fidelidade.
     /// </summary>
-    /// <param name="command">Dados necessários para cancelar a conta.</param>
+    /// <param name="request">Dados necessários para cancelar a conta.</param>
     /// <param name="idempotencyKey">Chave de idempotência da operação.</param>
     /// <param name="cancellationToken">Token de cancelamento da requisição.</param>
     /// <returns>Resultado da operação de cancelamento.</returns>
@@ -111,21 +100,17 @@ public class RewardlyController : ApiControllerBase
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
     public Task<IActionResult> PostCancelAccount(
-        [FromBody] CancelAccountCommand command,
+        [FromBody] CancelAccountRequest request,
         [FromHeader(Name = "Idempotency-Key"), Required] string idempotencyKey,
         CancellationToken cancellationToken)
-    {
-        command = command with { IdempotencyKey = idempotencyKey };
-
-        return ExecuteAsync(
-            () => _commandBus.SendAsync(command, cancellationToken),
+        => ExecuteAsync(
+            () => _commandBus.SendAsync(new CancelAccountCommand(request.AggregateId, request.Reason, idempotencyKey), cancellationToken),
             HttpStatusCode.OK);
-    }
 
     /// <summary>
     /// Credita pontos na conta de um usuário.
     /// </summary>
-    /// <param name="command">Dados necessários para o crédito de pontos.</param>
+    /// <param name="request">Dados necessários para o crédito de pontos.</param>
     /// <param name="idempotencyKey">Chave de idempotência da operação.</param>
     /// <param name="cancellationToken">Token de cancelamento da requisição.</param>
     /// <returns>Resultado da operação de crédito.</returns>
@@ -139,21 +124,17 @@ public class RewardlyController : ApiControllerBase
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
     public Task<IActionResult> PostCreditPoints(
-        [FromBody] CreditPointsCommand command,
+        [FromBody] CreditPointsRequest request,
         [FromHeader(Name = "Idempotency-Key"), Required] string idempotencyKey,
         CancellationToken cancellationToken)
-    {
-        command = command with { IdempotencyKey = idempotencyKey };
-
-        return ExecuteAsync(
-            () => _commandBus.SendAsync(command, cancellationToken),
+        => ExecuteAsync(
+            () => _commandBus.SendAsync(new CreditPointsCommand(request.AggregateId, request.Points, request.Reason, idempotencyKey), cancellationToken),
             HttpStatusCode.OK);
-    }
 
     /// <summary>
     /// Debita pontos da conta de um usuário.
     /// </summary>
-    /// <param name="command">Dados necessários para o débito de pontos.</param>
+    /// <param name="request">Dados necessários para o débito de pontos.</param>
     /// <param name="idempotencyKey">Chave de idempotência da operação.</param>
     /// <param name="cancellationToken">Token de cancelamento da requisição.</param>
     /// <returns>Resultado da operação de débito.</returns>
@@ -167,21 +148,17 @@ public class RewardlyController : ApiControllerBase
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
     public Task<IActionResult> PostDebitPoints(
-        [FromBody] DebitPointsCommand command,
+        [FromBody] DebitPointsRequest request,
         [FromHeader(Name = "Idempotency-Key"), Required] string idempotencyKey,
         CancellationToken cancellationToken)
-    {
-        command = command with { IdempotencyKey = idempotencyKey };
-
-        return ExecuteAsync(
-            () => _commandBus.SendAsync(command, cancellationToken),
+        => ExecuteAsync(
+            () => _commandBus.SendAsync(new DebitPointsCommand(request.AggregateId, request.Points, request.Reason, idempotencyKey), cancellationToken),
             HttpStatusCode.OK);
-    }
 
     /// <summary>
     /// Resgata uma recompensa utilizando os pontos disponíveis na conta.
     /// </summary>
-    /// <param name="command">Dados necessários para o resgate da recompensa.</param>
+    /// <param name="request">Dados necessários para o resgate da recompensa.</param>
     /// <param name="idempotencyKey">Chave de idempotência da operação.</param>
     /// <param name="cancellationToken">Token de cancelamento da requisição.</param>
     /// <returns>Resultado da operação de resgate.</returns>
@@ -195,16 +172,12 @@ public class RewardlyController : ApiControllerBase
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
     public Task<IActionResult> PostRedeemReward(
-        [FromBody] RedeemRewardCommand command,
+        [FromBody] RedeemRewardRequest request,
         [FromHeader(Name = "Idempotency-Key"), Required] string idempotencyKey,
         CancellationToken cancellationToken)
-    {
-        command = command with { IdempotencyKey = idempotencyKey };
-
-        return ExecuteAsync(
-            () => _commandBus.SendAsync(command, cancellationToken),
+        => ExecuteAsync(
+            () => _commandBus.SendAsync(new RedeemRewardCommand(request.AggregateId, request.RewardId, request.Points, idempotencyKey), cancellationToken),
             HttpStatusCode.OK);
-    }
 
     /// <summary>
     /// Consulta os dados de uma conta pelo identificador do usuário.
@@ -267,8 +240,6 @@ public class RewardlyController : ApiControllerBase
         [FromQuery] int pageSize = 10,
         CancellationToken cancellationToken = default)
         => ExecuteAsync(
-            () => _queryBus.SendAsync(
-                new GetTransactionsQuery(userId, page, pageSize),
-                cancellationToken),
+            () => _queryBus.SendAsync(new GetTransactionsQuery(userId, page, pageSize), cancellationToken),
             HttpStatusCode.OK);
 }

@@ -1,11 +1,10 @@
 ﻿using FluentValidation;
 using FluentValidation.Results;
-using Rewardly.Application.Interfaces.Bus.Command;
 
 namespace Rewardly.Application.Pipeline.Behaviors;
 
 public sealed class ValidationBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
-    where TRequest : ICommand<TResponse>
+    where TRequest : IRequest<TResponse>
 {
     private readonly IEnumerable<IValidator<TRequest>> _validators;
 
@@ -16,17 +15,25 @@ public sealed class ValidationBehavior<TRequest, TResponse> : IPipelineBehavior<
 
     public async Task<TResponse> HandleAsync(TRequest request, RequestHandlerDelegate<TResponse> next, CancellationToken cancellationToken)
     {
-        if (!_validators.Any())
+        IValidator<TRequest>[] validators = _validators.ToArray();
+
+        if (validators.Length == 0)
             return await next();
 
-        var context = new ValidationContext<TRequest>(request);
+        List<ValidationFailure> failures = [];
 
-        ValidationFailure[]? failures = (await Task.WhenAll(
-            _validators.Select(_ => _.ValidateAsync(context, cancellationToken))))
-            .SelectMany(result => result.Errors)
-            .ToArray();
+        foreach (IValidator<TRequest> validator in validators)
+        {
+            ValidationContext<TRequest> context = new(request);
 
-        if (failures.Any())
+            ValidationResult result = await validator.ValidateAsync(
+                context,
+                cancellationToken);
+
+            failures.AddRange(result.Errors);
+        }
+
+        if (failures.Count > 0)
             throw new ValidationException(failures);
 
         return await next();

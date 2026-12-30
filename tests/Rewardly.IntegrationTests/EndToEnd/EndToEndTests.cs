@@ -194,7 +194,7 @@ public class InMemoryEndToEndTests : IClassFixture<RewardlyApiFactory>
     /// BUG conhecido: as projeções localizam a conta com FindAsync(AggregateId), mas o repositório de leitura
     /// busca por UserId; saldo e transações do read model nunca são atualizados.
     /// </summary>
-    [Fact(Skip = "BUG: read model não reflete créditos/débitos (projeção usa AggregateId onde o repositório espera UserId).")]
+    [Fact]
     public async Task ReadModel_ShouldReflectBalanceAndTransactionsAfterCommands()
     {
         HttpClient client = _factory.CreateClient();

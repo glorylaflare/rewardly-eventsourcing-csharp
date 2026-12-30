@@ -116,7 +116,7 @@ public class QueryHandlerTests
     public async Task GetAccount_ShouldMapReadModel()
     {
         RewardAccount account = Account();
-        _accounts.FindAsync(_userId, Arg.Any<CancellationToken>()).Returns(account);
+        _accounts.FindByUserIdAsync(_userId, Arg.Any<CancellationToken>()).Returns(account);
 
         GetAccountResponse response = await new GetAccountQueryHandler(_accounts).HandleAsync(new GetAccountQuery(_userId), default);
 
@@ -126,7 +126,7 @@ public class QueryHandlerTests
     [Fact]
     public async Task GetAccount_WhenMissing_ShouldThrowAccountNotFound()
     {
-        _accounts.FindAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns((RewardAccount?)null);
+        _accounts.FindByUserIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns((RewardAccount?)null);
 
         var ex = await Assert.ThrowsAsync<AccountNotFoundException>(() => new GetAccountQueryHandler(_accounts).HandleAsync(new GetAccountQuery(_userId), default));
 
@@ -136,7 +136,7 @@ public class QueryHandlerTests
     [Fact]
     public async Task GetBalance_ShouldReturnUserAndBalance()
     {
-        _accounts.FindAsync(_userId, Arg.Any<CancellationToken>()).Returns(Account(42));
+        _accounts.FindByUserIdAsync(_userId, Arg.Any<CancellationToken>()).Returns(Account(42));
 
         GetBalanceResponse response = await new GetBalanceQueryHandler(_accounts).HandleAsync(new GetBalanceQuery(_userId), default);
 
@@ -146,7 +146,7 @@ public class QueryHandlerTests
     [Fact]
     public async Task GetBalance_WhenMissing_ShouldThrowAccountNotFound()
     {
-        _accounts.FindAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns((RewardAccount?)null);
+        _accounts.FindByUserIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns((RewardAccount?)null);
 
         await Assert.ThrowsAsync<AccountNotFoundException>(() => new GetBalanceQueryHandler(_accounts).HandleAsync(new GetBalanceQuery(_userId), default));
     }
@@ -155,7 +155,7 @@ public class QueryHandlerTests
     public async Task GetTransactions_ShouldQueryByAccountIdAndComputePaging()
     {
         RewardAccount account = Account();
-        _accounts.FindAsync(_userId, Arg.Any<CancellationToken>()).Returns(account);
+        _accounts.FindByUserIdAsync(_userId, Arg.Any<CancellationToken>()).Returns(account);
         RewardTransaction[] items =
         {
             new(Guid.NewGuid(), account.Id, TransactionType.Credit, 10, DateTime.UtcNow),
@@ -176,7 +176,7 @@ public class QueryHandlerTests
     public async Task GetTransactions_WithNoTransactions_ShouldReturnZeroPages()
     {
         RewardAccount account = Account();
-        _accounts.FindAsync(_userId, Arg.Any<CancellationToken>()).Returns(account);
+        _accounts.FindByUserIdAsync(_userId, Arg.Any<CancellationToken>()).Returns(account);
         _transactions.FindAsync(account.Id, 1, 10, Arg.Any<CancellationToken>()).Returns(new PagedResult<RewardTransaction>(Array.Empty<RewardTransaction>(), 0));
 
         GetTransactionsResponse response = await new GetTransactionsQueryHandler(_accounts, _transactions).HandleAsync(new GetTransactionsQuery(_userId, 1, 10), default);
@@ -188,7 +188,7 @@ public class QueryHandlerTests
     [Fact]
     public async Task GetTransactions_WhenAccountMissing_ShouldThrowAndNotQueryTransactions()
     {
-        _accounts.FindAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns((RewardAccount?)null);
+        _accounts.FindByUserIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns((RewardAccount?)null);
 
         await Assert.ThrowsAsync<AccountNotFoundException>(
             () => new GetTransactionsQueryHandler(_accounts, _transactions).HandleAsync(new GetTransactionsQuery(_userId, 1, 10), default));

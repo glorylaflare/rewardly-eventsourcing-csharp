@@ -96,7 +96,7 @@ dotnet test --collect:"XPlat Code Coverage"   # com cobertura (Cobertura em Test
 
 Os testes com MongoDB usam um container descartável (Testcontainers; requer Docker). Sem Docker, defina `REWARDLY_TEST_MONGO` com a connection string de um MongoDB local (ex.: `mongodb://localhost:27017`); sem nenhum dos dois, esses testes são ignorados. O read model (SQL Server) é substituído por implementações em memória nos testes de API.
 
-Testes marcados com `Skip = "BUG: ..."` documentam defeitos conhecidos e passam a valer assim que o defeito for corrigido.
+Testes com `Skip = "BUG: ..."` (quando existirem) documentam defeitos conhecidos ainda não corrigidos.
 
 ## **Documentação**
 

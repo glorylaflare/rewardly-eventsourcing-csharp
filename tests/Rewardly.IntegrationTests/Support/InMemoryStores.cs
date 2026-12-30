@@ -172,7 +172,7 @@ public sealed class InMemoryRewardAccountRepository : IRewardAccountRepository
         return Task.CompletedTask;
     }
 
-    public Task<RewardAccount?> FindAsync(Guid userId, CancellationToken cancellationToken)
+    public Task<RewardAccount?> FindByUserIdAsync(Guid userId, CancellationToken cancellationToken)
     {
         lock (_gate)
         {
@@ -181,27 +181,93 @@ public sealed class InMemoryRewardAccountRepository : IRewardAccountRepository
         }
     }
 
+    public Task<RewardAccount?> FindByAggregateIdAsync(Guid aggregateId, CancellationToken cancellationToken)
+    {
+        lock (_gate)
+        {
+            RewardAccount? account = _accounts.FirstOrDefault(a => a.Id == aggregateId);
+            return Task.FromResult(account is null ? null : Copy(account));
+        }
+    }
+
     public Task UpdateAsync(RewardAccount account, CancellationToken cancellationToken)
     {
         lock (_gate)
         {
-            int index = _accounts.FindIndex(a => a.UserId == account.UserId);
+            int index = _accounts.FindIndex(a => a.Id == account.Id);
 
-            if (index >= 0)
-                _accounts[index] = Copy(account);
+            if (index < 0)
+                throw new InvalidOperationException($"Reward account '{account.Id}' was not found in the read model.");
+
+            _accounts[index] = Copy(account);
         }
 
         return Task.CompletedTask;
+    }
+
+    public void ApplyBalanceChange(Guid accountId, int change, DateTime occurredAt)
+    {
+        lock (_gate)
+        {
+            int index = _accounts.FindIndex(a => a.Id == accountId);
+
+            if (index < 0)
+                throw new InvalidOperationException($"Reward account '{accountId}' was not found.");
+
+            RewardAccount copy = Copy(_accounts[index]);
+            copy.UpdateBalance(change, occurredAt);
+            _accounts[index] = copy;
+        }
     }
 
     private static RewardAccount Copy(RewardAccount a)
         => new(a.Id, a.UserId, a.Balance, a.Status, a.CreatedAt, a.UpdatedAt);
 }
 
+/// <summary>Espelha o RewardProjectionRepository: transação idempotente por Id + ajuste de saldo, falhando se a conta não existir.</summary>
+public sealed class InMemoryRewardProjectionRepository : IRewardProjectionRepository
+{
+    private readonly InMemoryRewardAccountRepository _accounts;
+    private readonly InMemoryRewardTransactionRepository _transactions;
+    private readonly object _gate = new();
+
+    public InMemoryRewardProjectionRepository(InMemoryRewardAccountRepository accounts, InMemoryRewardTransactionRepository transactions)
+    {
+        _accounts = accounts;
+        _transactions = transactions;
+    }
+
+    public async Task ApplyTransactionAsync(RewardTransaction transaction, int balanceChange, CancellationToken cancellationToken)
+    {
+        if (await _accounts.FindByAggregateIdAsync(transaction.AccountId, cancellationToken) is null)
+            throw new InvalidOperationException($"Reward account '{transaction.AccountId}' was not found.");
+
+        lock (_gate)
+        {
+            if (!_transactions.TryAddIfAbsent(transaction))
+                return;
+
+            _accounts.ApplyBalanceChange(transaction.AccountId, balanceChange, transaction.OccurredAt);
+        }
+    }
+}
+
 public sealed class InMemoryRewardTransactionRepository : IRewardTransactionRepository
 {
     private readonly object _gate = new();
     private readonly List<RewardTransaction> _transactions = new();
+
+    public bool TryAddIfAbsent(RewardTransaction transaction)
+    {
+        lock (_gate)
+        {
+            if (_transactions.Any(t => t.Id == transaction.Id))
+                return false;
+
+            _transactions.Add(transaction);
+            return true;
+        }
+    }
 
     public Task AddAsync(RewardTransaction transaction, CancellationToken cancellationToken)
     {

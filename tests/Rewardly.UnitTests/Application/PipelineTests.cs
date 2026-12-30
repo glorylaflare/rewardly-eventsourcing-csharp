@@ -192,8 +192,9 @@ public class DependencyInjectionPipelineTests
 
         IReadOnlyCollection<object> behaviors = factory.Create(new GetTransactionsQuery(Guid.NewGuid(), 1, 10));
 
-        Assert.NotEmpty(behaviors);
-        Assert.All(behaviors, b => Assert.Equal(typeof(IdempotencyBehavior<,>), b.GetType().GetGenericTypeDefinition()));
+        Assert.Equal(
+            new[] { typeof(IdempotencyBehavior<,>), typeof(ValidationBehavior<,>) },
+            behaviors.Select(b => b.GetType().GetGenericTypeDefinition()).ToArray());
     }
 
     [Fact]
@@ -230,7 +231,7 @@ public class DependencyInjectionPipelineTests
     /// BUG conhecido: o <see cref="GetTransactionsQueryValidator"/> está registrado, mas o ValidationBehavior só
     /// é aplicado a comandos (restrição ICommand). Consultas com page/pageSize inválidos chegam ao handler.
     /// </summary>
-    [Fact(Skip = "BUG: ValidationBehavior não é aplicado a queries; GetTransactionsQueryValidator nunca executa.")]
+    [Fact]
     public async Task QueryBus_WithInvalidPaging_ShouldBeRejectedByValidation()
     {
         using ServiceProvider provider = BuildProvider();

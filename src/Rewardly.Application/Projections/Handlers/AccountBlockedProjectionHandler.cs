@@ -11,7 +11,7 @@ public class AccountBlockedProjectionHandler : IProjectionHandler<AccountBlocked
 
     public async Task HandleAsync(AccountBlocked @event, CancellationToken cancellationToken)
     {
-        RewardAccount? account = await _repository.FindAsync(@event.AggregateId, cancellationToken);
+        RewardAccount? account = await _repository.FindByAggregateIdAsync(@event.AggregateId, cancellationToken);
 
         if (account is null)
             return;

@@ -46,11 +46,11 @@ public class ExceptionMapperTests
         Assert.DoesNotContain("password", mapping.Message);
     }
 
-    [Fact(Skip = "BUG: AccountNotFoundException não está mapeada e resulta em 500; os endpoints GET documentam 404.")]
+    [Fact]
     public void Map_AccountNotFound_ShouldBeNotFound()
         => Assert.Equal(HttpStatusCode.NotFound, _mapper.Map(new AccountNotFoundException("x")).StatusCode);
 
-    [Fact(Skip = "BUG: ValidationException do FluentValidation não está mapeada e resulta em 500; deveria ser 400.")]
+    [Fact]
     public void Map_FluentValidationException_ShouldBeBadRequest()
         => Assert.Equal(HttpStatusCode.BadRequest, _mapper.Map(new ValidationException(new[] { new ValidationFailure("p", "m") })).StatusCode);
 }
@@ -87,7 +87,7 @@ public class GlobalExceptionHandlerTests
         Assert.False(string.IsNullOrWhiteSpace(body.GetProperty("traceId").GetString()));
     }
 
-    [Fact(Skip = "BUG: WriteAsJsonAsync sobrescreve o Content-Type; a resposta sai como application/json em vez de application/problem+json.")]
+    [Fact]
     public async Task TryHandleAsync_ShouldRespondWithProblemJsonContentType()
     {
         (DefaultHttpContext context, _) = await HandleAsync(new DomainException("x", "C"));

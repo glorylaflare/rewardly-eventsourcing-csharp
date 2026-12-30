@@ -70,6 +70,7 @@ public sealed class RewardlyApiFactory : WebApplicationFactory<Program>
             services.AddSingleton(Substitute.For<IDbConnectionFactory>());
             services.Replace(ServiceDescriptor.Singleton<IRewardAccountRepository>(ReadAccounts));
             services.Replace(ServiceDescriptor.Singleton<IRewardTransactionRepository>(ReadTransactions));
+            services.Replace(ServiceDescriptor.Singleton<IRewardProjectionRepository>(new InMemoryRewardProjectionRepository(ReadAccounts, ReadTransactions)));
 
             if (_mongoConnectionString is not null)
                 return;

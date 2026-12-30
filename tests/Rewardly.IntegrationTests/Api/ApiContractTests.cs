@@ -32,7 +32,7 @@ public class ApiContractTests : IClassFixture<RewardlyApiFactory>
 
     #region Commands
 
-    [Fact(Skip = "BUG: IdempotencyKey (string não anulável no record do command) é exigido no corpo, apesar de o controller usar o header.")]
+    [Fact]
     public async Task PostAccount_WithOnlyHeaderKey_ShouldReturn201()
     {
         HttpResponseMessage response = await _client.PostRawAsync("account", new { userId = Guid.NewGuid() }, HttpExtensions.NewKey());
@@ -106,6 +106,17 @@ public class ApiContractTests : IClassFixture<RewardlyApiFactory>
     }
 
     [Fact]
+    public async Task ErrorResponses_ShouldUseProblemJsonContentType()
+    {
+        (_, Guid id) = await CreateAccountAsync();
+
+        HttpResponseMessage response = await _client.PostCommandAsync("credit", new { aggregateId = id, points = -5, reason = "x" }, HttpExtensions.NewKey());
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+    }
+
+    [Fact]
     public async Task Debit_WithInsufficientBalance_ShouldReturn400()
     {
         (_, Guid id) = await CreateAccountAsync();
@@ -164,7 +175,7 @@ public class ApiContractTests : IClassFixture<RewardlyApiFactory>
         Assert.Equal(HttpStatusCode.OK, retried.StatusCode);
     }
 
-    [Fact(Skip = "BUG: AccountNotFoundException não é mapeada e a API responde 500 em vez de 404 nos GETs.")]
+    [Fact]
     public async Task GetAccount_ForUnknownUser_ShouldReturn404()
     {
         HttpResponseMessage response = await _client.GetAsync($"{HttpExtensions.Base}/account/{Guid.NewGuid()}");
@@ -172,7 +183,7 @@ public class ApiContractTests : IClassFixture<RewardlyApiFactory>
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
-    [Fact(Skip = "BUG: ValidationBehavior não é aplicado a queries; page/pageSize inválidos não retornam 400.")]
+    [Fact]
     public async Task GetTransactions_WithInvalidPaging_ShouldReturn400()
     {
         (Guid userId, _) = await CreateAccountAsync();
