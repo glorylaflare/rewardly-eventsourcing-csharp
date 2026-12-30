@@ -33,6 +33,7 @@ public static class DependencyInjection
     private static void AddServices(IServiceCollection services)
     {
         services.AddScoped<IRewardlyAccountService, RewardlyAccountService>();
+        services.AddScoped<IProjectionReplayService, ProjectionReplayService>();
     }
 
     private static void AddMediatr(IServiceCollection services)

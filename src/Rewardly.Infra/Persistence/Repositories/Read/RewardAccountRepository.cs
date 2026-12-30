@@ -18,7 +18,13 @@ public class RewardAccountRepository : IRewardAccountRepository
     {
         const string sql = """
             INSERT INTO RewardAccounts (Id, UserId, Balance, Status, CreatedAt, UpdatedAt)
-            VALUES (@Id, @UserId, @Balance, @Status, @CreatedAt, @UpdatedAt);
+            SELECT @Id, @UserId, @Balance, @Status, @CreatedAt, @UpdatedAt
+            WHERE NOT EXISTS
+            (
+                SELECT 1
+                FROM RewardAccounts WITH (UPDLOCK, HOLDLOCK)
+                WHERE Id = @Id
+            );
             """;
 
         using var connection = _connectionFactory.CreateConnection();

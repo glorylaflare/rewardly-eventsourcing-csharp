@@ -195,6 +195,45 @@ public class InMemoryEndToEndTests : IClassFixture<RewardlyApiFactory>
     /// busca por UserId; saldo e transações do read model nunca são atualizados.
     /// </summary>
     [Fact]
+    public async Task Replay_ShouldRebuildMissingReadModelFromEventStore()
+    {
+        Guid accountId = Guid.NewGuid();
+        Guid userId = Guid.NewGuid();
+        RewardlyAccount account = RewardlyAccount.Create(accountId, userId);
+        account.CreditPoint(100, "a");
+        account.DebitPoints(30, "b");
+        account.RewardRedeem(Guid.NewGuid(), 20);
+        await _factory.SeedBackdatedAsync(account.GetUncommittedEvents().ToList(), _ => DateTime.UtcNow);
+
+        await _factory.ResolveAsync(async sp => { await sp.GetRequiredService<IProjectionReplayService>().ReplayAsync(accountId, default); return true; });
+
+        HttpClient client = _factory.CreateClient();
+        JsonElement balance = (await (await client.GetAsync($"{HttpExtensions.Base}/account/{userId}/balance")).ReadJsonAsync()).GetProperty("data");
+        JsonElement transactions = (await (await client.GetAsync($"{HttpExtensions.Base}/account/{userId}/transactions")).ReadJsonAsync()).GetProperty("data");
+        Assert.Equal(50, balance.GetProperty("balance").GetInt32());
+        Assert.Equal(3, transactions.GetProperty("totalItems").GetInt32());
+    }
+
+    [Fact]
+    public async Task Replay_ExecutedRepeatedly_ShouldBeIdempotent()
+    {
+        HttpClient client = _factory.CreateClient();
+        (Guid userId, Guid id) = await Flows.CreateAccountAsync(client);
+        await client.PostCommandAsync("credit", new { aggregateId = id, points = 100, reason = "bonus" }, HttpExtensions.NewKey());
+        await client.PostCommandAsync("debit", new { aggregateId = id, points = 30, reason = "purchase" }, HttpExtensions.NewKey());
+        await client.PostCommandAsync("block", new { aggregateId = id, reason = "fraud" }, HttpExtensions.NewKey());
+
+        for (int i = 0; i < 3; i++)
+            await _factory.ResolveAsync(async sp => { await sp.GetRequiredService<IProjectionReplayService>().ReplayAsync(id, default); return true; });
+
+        JsonElement account = (await (await client.GetAsync($"{HttpExtensions.Base}/account/{userId}")).ReadJsonAsync()).GetProperty("data");
+        JsonElement transactions = (await (await client.GetAsync($"{HttpExtensions.Base}/account/{userId}/transactions")).ReadJsonAsync()).GetProperty("data");
+        Assert.Equal(70, account.GetProperty("balance").GetInt32());
+        Assert.Equal("Blocked", account.GetProperty("status").GetString());
+        Assert.Equal(2, transactions.GetProperty("totalItems").GetInt32());
+    }
+
+    [Fact]
     public async Task ReadModel_ShouldReflectBalanceAndTransactionsAfterCommands()
     {
         HttpClient client = _factory.CreateClient();

@@ -167,7 +167,11 @@ public sealed class InMemoryRewardAccountRepository : IRewardAccountRepository
     public Task AddAsync(RewardAccount account, CancellationToken cancellationToken)
     {
         lock (_gate)
-            _accounts.Add(Copy(account));
+        {
+            // Espelha o INSERT ... WHERE NOT EXISTS do repositório SQL: reinserir o mesmo Id é um no-op
+            if (_accounts.All(a => a.Id != account.Id))
+                _accounts.Add(Copy(account));
+        }
 
         return Task.CompletedTask;
     }
