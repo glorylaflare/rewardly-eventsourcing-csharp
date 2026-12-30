@@ -1,5 +1,6 @@
 ﻿using Microsoft.Extensions.Logging;
 using Rewardly.Application.Interfaces.Bus.Command;
+using Rewardly.Domain.Exceptions;
 
 namespace Rewardly.Application.Pipeline.Behaviors;
 
@@ -19,7 +20,8 @@ public sealed class ExceptionBehavior<TRequest, TResponse> : IPipelineBehavior<T
         {
             return await next();
         }
-        catch (Exception ex)
+        // Falhas esperadas (negócio/validação) já são registradas pelo GlobalExceptionHandler.
+        catch (Exception ex) when (ex is not RewardlyException and not FluentValidation.ValidationException)
         {
             _logger.LogError(ex, "Error executing command {Command}", typeof(TRequest).Name);
 

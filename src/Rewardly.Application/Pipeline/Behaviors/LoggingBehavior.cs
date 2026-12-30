@@ -20,7 +20,22 @@ public sealed class LoggingBehavior<TRequest, TResponse> : IPipelineBehavior<TRe
 
         _logger.LogInformation("Handling command {Command}", typeof(TRequest).Name);
 
-        TResponse? response = await next();
+        TResponse? response;
+
+        try
+        {
+            response = await next();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(
+                "Command {Command} failed after {Elapsed} ms with {ExceptionType}",
+                typeof(TRequest).Name,
+                stopwatch.ElapsedMilliseconds,
+                ex.GetType().Name);
+
+            throw;
+        }
 
         stopwatch.Stop();
 

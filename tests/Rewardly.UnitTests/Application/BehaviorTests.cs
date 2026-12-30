@@ -1,4 +1,4 @@
-using FluentValidation;
+﻿using FluentValidation;
 using FluentValidation.Results;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
@@ -62,8 +62,8 @@ public class ValidationBehaviorTests
     }
 
     /// <summary>
-    /// BUG conhecido: o ValidationContext é compartilhado entre os validators, então os erros do primeiro
-    /// validator são reportados novamente pelos demais (aqui: 4 erros em vez de 2).
+    /// BUG conhecido: o ValidationContext Ã© compartilhado entre os validators, entÃ£o os erros do primeiro
+    /// validator sÃ£o reportados novamente pelos demais (aqui: 4 erros em vez de 2).
     /// </summary>
     [Fact]
     public async Task HandleAsync_WithMultipleValidators_ShouldNotDuplicateErrors()
@@ -139,7 +139,7 @@ public class LoggingBehaviorTests
     }
 
     [Fact]
-    public async Task HandleAsync_WhenNextThrows_ShouldPropagateWithoutLoggingCompletion()
+    public async Task HandleAsync_WhenNextThrows_ShouldLogFailureWarningAndPropagate()
     {
         ListLogger<LoggingBehavior<PlainCommand, string>> logger = new();
         var behavior = new LoggingBehavior<PlainCommand, string>(logger);
@@ -147,7 +147,10 @@ public class LoggingBehaviorTests
         await Assert.ThrowsAsync<InvalidOperationException>(
             () => behavior.HandleAsync(new PlainCommand(1), () => throw new InvalidOperationException("boom"), CancellationToken.None));
 
-        Assert.Single(logger.Entries);
+        Assert.Equal(2, logger.Entries.Count);
+        Assert.Equal(LogLevel.Warning, logger.Entries[1].Level);
+        Assert.Contains("failed", logger.Entries[1].Message);
+        Assert.Contains("InvalidOperationException", logger.Entries[1].Message);
     }
 }
 
@@ -165,13 +168,24 @@ public class ExceptionBehaviorTests
         Assert.Empty(logger.Entries);
     }
 
-    [Theory]
-    [InlineData(typeof(InvalidOperationException))]
-    [InlineData(typeof(DomainException))]
-    public async Task HandleAsync_WhenNextThrows_ShouldLogErrorAndRethrowSameException(Type exceptionType)
+    [Fact]
+    public async Task HandleAsync_WhenNextThrowsDomainException_ShouldRethrowWithoutLogging()
     {
         ListLogger<ExceptionBehavior<PlainCommand, string>> logger = new();
-        Exception thrown = exceptionType == typeof(DomainException) ? new DomainException("d", "C") : new InvalidOperationException("boom");
+        DomainException thrown = new("d", "C");
+
+        Exception caught = await Assert.ThrowsAsync<DomainException>(
+            () => new ExceptionBehavior<PlainCommand, string>(logger).HandleAsync(new PlainCommand(1), () => throw thrown, CancellationToken.None));
+
+        Assert.Same(thrown, caught);
+        Assert.Empty(logger.Entries);
+    }
+
+    [Fact]
+    public async Task HandleAsync_WhenNextThrowsUnexpectedException_ShouldLogErrorAndRethrowSameException()
+    {
+        ListLogger<ExceptionBehavior<PlainCommand, string>> logger = new();
+        Exception thrown = new InvalidOperationException("boom");
         int calls = 0;
 
         Exception caught = await Assert.ThrowsAnyAsync<Exception>(

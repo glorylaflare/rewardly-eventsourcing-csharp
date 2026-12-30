@@ -99,7 +99,7 @@ Os eventos são serializados em JSON e persistidos com `EventId`, `AggregateId`,
 
 ### Expiração de pontos
 
-O `PointsExpirationBackgroundService` executa a cada 24 horas: busca, em lotes de 100 contas, aquelas com créditos anteriores ao corte de 90 dias (`FindAccountsWithPotentiallyExpiredPointsAsync`) e chama `ExpirePointsAsync` para cada uma. A falha em uma conta é registrada em log e não interrompe as demais; o cancelamento do host interrompe o ciclo.
+O `PointsExpirationBackgroundService` executa a cada 24 horas: busca, em lotes de 100 contas, aquelas com créditos anteriores ao corte de 90 dias (`FindAccountsWithPotentiallyExpiredPointsAsync`) e chama `ExpirePointsAsync` para cada uma. A falha em uma conta é registrada em log e não interrompe as demais; o cancelamento do host interrompe o ciclo. Cada ciclo registra o início e, ao final, a duração, o número de contas processadas e o de falhas.
 
 ## **Read Side**
 
@@ -117,9 +117,9 @@ O `IProjectionReplayService.ReplayAsync(aggregateId)` carrega todo o histórico 
 
 Os *behaviors* são registrados no DI e executados na ordem abaixo (o primeiro é o mais externo):
 
-1. `LoggingBehavior` — registra início e fim da execução (somente comandos).
+1. `LoggingBehavior` — registra início e fim da execução com o tempo decorrido; em caso de falha, registra um Warning com o tempo e o tipo da exceção (somente comandos; o payload nunca é logado).
 2. `IdempotencyBehavior` — garante a execução única de comandos que implementam `IIdempotencyCommand<T>`; consultas e comandos sem a marca passam direto.
-3. `ExceptionBehavior` — registra a exceção e a repropaga (somente comandos).
+3. `ExceptionBehavior` — registra (Error) apenas exceções inesperadas e as repropaga; exceções de negócio (`RewardlyException`) e de validação passam sem log aqui, pois o `GlobalExceptionHandler` já as registra (somente comandos).
 4. `ValidationBehavior` — executa os validators do FluentValidation, cada um com seu próprio contexto, e lança `ValidationException` com todos os erros antes de chegar ao handler (comandos e consultas; hoje há validator para `GetTransactionsQuery`: `page >= 1` e `pageSize` entre 1 e 100).
 
 ## **Idempotência**
@@ -165,7 +165,13 @@ Resposta de sucesso: envelope `ResponseBase<T>` (`success`, `data`, `errors`). O
 
 ### Erros (ProblemDetails)
 
-Erros tratados são respondidos como `application/problem+json`, com `type` (`/errors/{codigo}`), `title`, `status`, `detail`, `instance` e as extensões `errorCode` e `traceId`. Exceções inesperadas retornam 500 com mensagem genérica, sem expor detalhes internos.
+Erros tratados são respondidos como `application/problem+json`, com `type` (`/errors/{codigo}`), `title`, `status`, `detail`, `instance` e as extensões `errorCode`, `correlationId` e `traceId`. Exceções inesperadas retornam 500 com mensagem genérica, sem expor detalhes internos.
+
+O `GlobalExceptionHandler` registra erros 5xx como Error (com a exceção) e os demais como Warning.
+
+### Logs e correlação
+
+O `CorrelationIdMiddleware` roda antes do tratamento de exceções: lê o header `X-Correlation-ID` (ou usa o `TraceIdentifier` se ausente ou com mais de 64 caracteres), devolve o valor no mesmo header da resposta e abre um scope de log (`CorrelationId` e `CorrelationIdShort`) via `BeginCorrelationScope`, de modo que todos os logs da requisição carreguem o identificador.
 
 | Exceção | Status |
 | --- | --- |
