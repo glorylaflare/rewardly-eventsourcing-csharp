@@ -1,15 +1,15 @@
 ﻿namespace Rewardly.Application.Interfaces.Services.v1;
 
 /// <summary>
-/// Provides operations for replaying projection events for an aggregate.
+/// Fornece operações para reproduzir eventos de projeção para um agregado.
 /// </summary>
 public interface IProjectionReplayService
 {
     /// <summary>
-    /// Replays the events for the specified aggregate.
+    /// Reproduz os eventos do agregado especificado.
     /// </summary>
-    /// <param name="aggregateId">The unique identifier of the aggregate to replay.</param>
-    /// <param name="cancellationToken">The cancellation token that can be used to cancel the replay operation.</param>
-    /// <returns>A task that represents the asynchronous replay operation.</returns>
+    /// <param name="aggregateId">O identificador único do agregado a ser reproduzido.</param>
+    /// <param name="cancellationToken">O token de cancelamento que pode ser usado para cancelar a operação de reprodução.</param>
+    /// <returns>Uma tarefa que representa a operação assíncrona de reprodução.</returns>
     Task ReplayAsync(Guid aggregateId, CancellationToken cancellationToken);
 }
