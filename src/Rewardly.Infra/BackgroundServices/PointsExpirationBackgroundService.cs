@@ -47,6 +47,11 @@ public class PointsExpirationBackgroundService : BackgroundService
 
         var expirationCutoff = DateTime.UtcNow.AddDays(-90);
         int skip = 0;
+        int processed = 0;
+        int failed = 0;
+        var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+
+        _logger.LogInformation("Iniciando o processamento de expiração de pontos. Corte: {ExpirationCutoff:o}", expirationCutoff);
 
         while (!cancellationToken.IsCancellationRequested)
         {
@@ -60,6 +65,7 @@ public class PointsExpirationBackgroundService : BackgroundService
                 try
                 {
                     await accountService.ExpirePointsAsync(aggregateId, cancellationToken);
+                    processed++;
                 }
                 catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
                 {
@@ -67,6 +73,7 @@ public class PointsExpirationBackgroundService : BackgroundService
                 }
                 catch (Exception ex)
                 {
+                    failed++;
                     _logger.LogError(ex, "Falha ao expirar os pontos para a conta {AggregateId}.", aggregateId);
                 }
             }
@@ -76,5 +83,9 @@ public class PointsExpirationBackgroundService : BackgroundService
             if (aggregateIds.Count < BatchSize)
                 break;
         }
+
+        _logger.LogInformation(
+            "Processamento de expiração de pontos finalizado em {Elapsed} ms. Contas processadas: {Processed}, falhas: {Failed}",
+            stopwatch.ElapsedMilliseconds, processed, failed);
     }
 }

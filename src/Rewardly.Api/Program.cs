@@ -1,3 +1,5 @@
+using Rewardly.Api.Middleware;
+
 WebApplicationBuilder? builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
@@ -18,6 +20,7 @@ if (app.Environment.IsDevelopment())
 
 await app.UseMongoDbInitialize();
 
+app.UseMiddleware<CorrelationIdMiddleware>();
 app.UseExceptionHandler();
 app.UseHttpsRedirection();
 app.MapControllers();

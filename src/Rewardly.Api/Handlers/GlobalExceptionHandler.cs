@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Diagnostics;
 using Rewardly.Api.Mapper;
+using Rewardly.Api.Middleware;
 using System.Text.Json;
 
 namespace Rewardly.Api.Handlers;
@@ -40,6 +41,7 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
         };
 
         problemDetails.Extensions["errorCode"] = mapping.ErrorCode;
+        problemDetails.Extensions["correlationId"] = httpContext.Items[CorrelationIdMiddleware.ItemKey] ?? httpContext.TraceIdentifier;
         problemDetails.Extensions["traceId"] = System.Diagnostics.Activity.Current?.Id ?? httpContext.TraceIdentifier;
 
         httpContext.Response.StatusCode = (int)mapping.StatusCode;
