@@ -19,7 +19,15 @@ public interface IRewardAccountRepository
     /// <param name="userId">Identificador da conta a ser localizada.</param>
     /// <param name="cancellationToken">Token para cancelamento cooperativo da operação assíncrona.</param>
     /// <returns>Conta projetada encontrada ou nulo quando inexistente.</returns>
-    Task<RewardAccount?> FindAsync(Guid userId, CancellationToken cancellationToken);
+    Task<RewardAccount?> FindByUserIdAsync(Guid userId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Busca uma conta de recompensas pelo identificador do agregado.
+    /// </summary>
+    /// <param name="aggregateId">Identificador único do agregado.</param>
+    /// <param name="cancellationToken">Token para cancelar a operação.</param>
+    /// <returns>A conta encontrada ou null caso não exista.</returns>
+    Task<RewardAccount?> FindByAggregateIdAsync(Guid aggregateId, CancellationToken cancellationToken);
 
     /// <summary>
     /// Atualiza os dados de uma conta já existente no modelo de leitura.

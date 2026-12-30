@@ -6,7 +6,7 @@ namespace Rewardly.Domain.Abstractions;
 public abstract class AggregateRoot : IAggregateRoot
 {
     private readonly List<IEvent> _uncommittedEvents = new();
-    private static readonly Dictionary<Type, Dictionary<Type, MethodInfo>> _applyMethodsCache = new();
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<Type, Dictionary<Type, MethodInfo>> _applyMethodsCache = new();
 
     public Guid Id { get; protected set; }
     public int Version { get; private set; }

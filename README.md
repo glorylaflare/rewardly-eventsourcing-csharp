@@ -1,6 +1,6 @@
 # Rewardly — Event Sourcing (C#)
 
-![Rewardly](https://img.shields.io/badge/.NET-8.0-512BD4?logo=dotnet) ![Status](https://img.shields.io/badge/status-em%20desenvolvimento-yellow) ![Event Sourcing](https://img.shields.io/badge/pattern-Event%20Sourcing%20%2B%20CQRS-blue)
+![.NET](https://img.shields.io/badge/.NET-8.0-512BD4?logo=dotnet) ![Status](https://img.shields.io/badge/status-em%20desenvolvimento-yellow) ![Event Sourcing](https://img.shields.io/badge/pattern-Event%20Sourcing%20%2B%20CQRS-blue) [![CI](https://github.com/glorylaflare/rewardly-eventsourcing-csharp/actions/workflows/ci.yml/badge.svg)](https://github.com/glorylaflare/rewardly-eventsourcing-csharp/actions/workflows/ci.yml) [![codecov](https://codecov.io/gh/glorylaflare/rewardly-eventsourcing-csharp/graph/badge.svg)](https://codecov.io/gh/glorylaflare/rewardly-eventsourcing-csharp)
 
 - [Rewardly — Event Sourcing (C#)](#rewardly--event-sourcing-c)
   - [**Visão Geral**](#visão-geral)
@@ -10,9 +10,9 @@
   - [**Estado Atual do Projeto**](#estado-atual-do-projeto)
   - [**Stack Tecnológica**](#stack-tecnológica)
   - [**Como Executar Localmente**](#como-executar-localmente)
+  - [**Testes**](#testes)
   - [**Documentação**](#documentação)
   - [**Próximos Passos**](#próximos-passos)
-  - [**Licença**](#licença)
 
 ## **Visão Geral**
 
@@ -31,51 +31,54 @@ Este projeto modela esse problema com foco em:
 ## **Funcionalidades**
 
 - criar, bloquear e cancelar contas de recompensa;
-- creditar, debitar e expirar pontos;
+- creditar, debitar e expirar pontos (os pontos expiram 90 dias após o crédito, consumidos em ordem FIFO);
 - resgatar recompensas;
-- consultar conta, saldo e histórico de transações (paginado).
+- consultar conta, saldo e histórico de transações (paginado);
+- idempotência de comandos via header `Idempotency-Key`;
+- snapshots do agregado para acelerar a reconstrução de contas com histórico longo.
 
 Os endpoints, regras de negócio e eventos de domínio estão detalhados na [documentação técnica](./docs/ARCHITECTURE.md).
 
 ## **Arquitetura em Resumo**
 
-![Arquitetura do Rewardly](./resources/images/rewardly_arch.jpeg "Arquitetura do Rewardly")
-
-- **Write side:** comandos passam por um pipeline (logging, tratamento de exceções e validação), são processados pelo agregado e persistidos como eventos no **MongoDB**.
+- **Write side:** comandos passam por um pipeline (logging, idempotência, tratamento de exceções e validação), são processados pelo agregado e persistidos como eventos no **MongoDB**.
 - **Read side:** projeções materializam o estado da conta e das transações no **SQL Server**, atendendo às consultas.
 
 Veja a explicação completa em [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md).
 
 ## **Estado Atual do Projeto**
 
-Status de referência: 2026-09-06.
+Status de referência: 2026-12-30.
 
 | Item | Estado Atual |
 | --- | --- |
-| Build da solução | Concluído com sucesso, sem warnings (`dotnet build`) |
-| Write Side (comandos, domínio e event store) | Implementado |
-| Read Side (projeções e consultas) | Implementado |
-| Pipeline de execução (logging, validação e tratamento de exceções) | Implementado |
-| Testes automatizados | Projetos de teste criados (`Rewardly.UnitTests`, `Rewardly.IntegrationTests`), sem casos implementados |
+| Build da solução | Concluído com sucesso (`dotnet build`) |
+| Write Side (comandos, domínio, event store e snapshots) | Implementado |
+| Read Side (projeções, replay e consultas) | Implementado |
+| Pipeline de execução (logging, idempotência, validação e tratamento de exceções) | Implementado |
+| Testes automatizados | Suítes unitária e de integração implementadas, com cobertura enviada ao Codecov |
+| CI | GitHub Actions (build, testes e cobertura) |
 | Observabilidade (métricas/tracing) | Planejado |
-| CI/CD | Planejado |
+| CD | Planejado |
 
-O core de Event Sourcing (write side) e o modelo de leitura materializado (read side) já estão funcionais ponta a ponta. O foco atual é consolidar a cobertura de testes e evoluir observabilidade e automação de entrega.
+O core de Event Sourcing (write side) e o modelo de leitura materializado (read side) estão funcionais ponta a ponta. O foco atual é evoluir observabilidade e automação de entrega.
 
 ## **Stack Tecnológica**
 
 - .NET 8 / ASP.NET Core Web API
 - MongoDB (Event Store)
 - SQL Server (Read Model)
-- xUnit
+- xUnit, NSubstitute, Testcontainers
+- GitHub Actions e Codecov
 - Docker
 
 ## **Como Executar Localmente**
 
 **Pré-requisitos:** .NET SDK 8, MongoDB e SQL Server acessíveis (local ou remoto).
 
-1. Ajuste as connection strings em [src/Rewardly.Api/appsettings.Development.json](src/Rewardly.Api/appsettings.Development.json) (detalhes em [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md#configuração)).
-2. Execute:
+1. Crie as tabelas do read model executando os scripts em [src/Rewardly.Infra/Persistence/Scripts](src/Rewardly.Infra/Persistence/Scripts) no SQL Server, em ordem numérica.
+2. Ajuste as connection strings em [src/Rewardly.Api/appsettings.Development.json](src/Rewardly.Api/appsettings.Development.json) (detalhes em [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md#configuração)).
+3. Execute:
 
 ```bash
 dotnet build .\Personal.EventSourcing.Rewardly.slnx
@@ -84,18 +87,23 @@ dotnet run --project .\src\Rewardly.Api\Rewardly.Api.csproj
 
 A API expõe Swagger em desenvolvimento (`/swagger`) e health check em `/health`.
 
+## **Testes**
+
+```bash
+dotnet test                                   # toda a suíte
+dotnet test --collect:"XPlat Code Coverage"   # com cobertura (Cobertura em TestResults/)
+```
+
+Os testes com MongoDB usam um container descartável (Testcontainers; requer Docker). Sem Docker, defina `REWARDLY_TEST_MONGO` com a connection string de um MongoDB local (ex.: `mongodb://localhost:27017`); sem nenhum dos dois, esses testes são ignorados. A estratégia, a estrutura dos projetos de teste e as limitações estão em [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md#testes).
+
 ## **Documentação**
 
-- [Arquitetura e detalhes técnicos](./docs/ARCHITECTURE.md) — domínio, write/read side, pipeline, API, diagrama de sequência e configuração.
+- [Arquitetura e detalhes técnicos](./docs/ARCHITECTURE.md) — domínio, write/read side, pipeline, idempotência, snapshots, API, testes, diagrama de sequência e configuração.
 
 ## **Próximos Passos**
 
-- implementar casos de teste unitários para o agregado `RewardlyAccount` e para os *behaviors* do pipeline;
-- implementar testes de integração para o fluxo completo (comando → evento → projeção → consulta);
-- incluir idempotência de comandos na entrada da API;
+- testes de integração do read model contra SQL Server real;
+- expor o replay de projeções (hoje disponível apenas como serviço interno);
 - adicionar observabilidade operacional (métricas, tracing distribuído);
-- estruturar pipeline de CI/CD.
+- estruturar o pipeline de CD.
 
-## **Licença**
-
-Projeto para fins educacionais.

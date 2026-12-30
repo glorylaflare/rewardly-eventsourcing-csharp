@@ -39,10 +39,13 @@ public static class DependencyInjection
         services.AddScoped<IRepository<RewardlyAccount>, RewardlyAccountRepository>();
         services.AddScoped<IRewardAccountRepository, RewardAccountRepository>();
         services.AddScoped<IRewardTransactionRepository, RewardTransactionRepository>();
+        services.AddScoped<IRewardProjectionRepository, RewardProjectionRepository>();
     }
 
     private static void AddMongoDriver(IServiceCollection services, IConfiguration configuration)
     {
+        MongoSerialization.Configure();
+
         services.Configure<MongoDbSettings>(configuration.GetSection(MongoDbSettings.SectionName));
 
         services.AddSingleton<IMongoClient>(serviceProvider =>

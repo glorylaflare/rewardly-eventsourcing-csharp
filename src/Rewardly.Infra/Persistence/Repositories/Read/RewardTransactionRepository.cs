@@ -35,7 +35,7 @@ public class RewardTransactionRepository : IRewardTransactionRepository
             SELECT Id, AccountId, Type, Points, OccurredAt
             FROM RewardTransactions
             WHERE AccountId = @AccountId
-            ORDER BY OccurredAt DESC
+            ORDER BY OccurredAt DESC, Id DESC
             OFFSET @Offset ROWS
             FETCH NEXT @PageSize ROWS ONLY;
 
@@ -44,7 +44,7 @@ public class RewardTransactionRepository : IRewardTransactionRepository
             WHERE AccountId = @AccountId;
             """;
 
-        int offset = (page - 1) * pageSize;
+        int offset = checked((page - 1) * pageSize);
 
         using var connection = _connectionFactory.CreateConnection();
 

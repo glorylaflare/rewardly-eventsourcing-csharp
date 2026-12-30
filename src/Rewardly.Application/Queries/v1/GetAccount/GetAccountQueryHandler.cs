@@ -14,7 +14,7 @@ public sealed class GetAccountQueryHandler : IQueryHandler<GetAccountQuery, GetA
 
     public async Task<GetAccountResponse> HandleAsync(GetAccountQuery request, CancellationToken cancellationToken)
     {
-        RewardAccount? account = await _repository.FindAsync(request.UserId, cancellationToken);
+        RewardAccount? account = await _repository.FindByUserIdAsync(request.UserId, cancellationToken);
 
         if (account is null)
             throw new AccountNotFoundException("Account projection was not found.");

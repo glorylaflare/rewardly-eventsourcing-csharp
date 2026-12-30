@@ -1,5 +1,6 @@
-﻿using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.AspNetCore.Diagnostics;
 using Rewardly.Api.Mapper;
+using System.Text.Json;
 
 namespace Rewardly.Api.Handlers;
 
@@ -20,10 +21,14 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
     {
         ExceptionMapping mapping = _exceptionMapper.Map(exception);
 
-        _logger.LogError(
-            exception,
-            "Unhandled exception. ErrorCode: {ErrorCode}",
-            mapping.ErrorCode);
+        if (mapping.StatusCode >= System.Net.HttpStatusCode.InternalServerError)
+        {
+            _logger.LogError(exception, "Unhandled exception. ErrorCode: {ErrorCode}", mapping.ErrorCode);
+        }
+        else
+        {
+            _logger.LogWarning("Request failed. ErrorCode: {ErrorCode}", mapping.ErrorCode);
+        }
 
         var problemDetails = new ProblemDetails
         {
@@ -38,9 +43,8 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
         problemDetails.Extensions["traceId"] = System.Diagnostics.Activity.Current?.Id ?? httpContext.TraceIdentifier;
 
         httpContext.Response.StatusCode = (int)mapping.StatusCode;
-        httpContext.Response.ContentType = "application/problem+json";
 
-        await httpContext.Response.WriteAsJsonAsync(problemDetails, cancellationToken);
+        await httpContext.Response.WriteAsJsonAsync(problemDetails, (JsonSerializerOptions?)null, "application/problem+json", cancellationToken);
 
         return true;
     }
